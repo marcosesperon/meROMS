@@ -45,7 +45,10 @@ Italian and German.
   the game they belong to), covers and screenshots saved the wrong way round, old-named files.
 - **Rename**: file name from a chain of sources (DAT, ScreenScraper, GoodTools > No-Intro, the
   gamelist's title and region), cleanup rules, which tags stay; the title follows. Media,
-  gamelist, collections and `.m3u` playlists follow along, and it can be undone.
+  gamelist, collections and `.m3u` playlists follow along, and it can be undone. In arcade
+  systems only titles change: emulators find each game by its romset file name (`sfa.zip`), and
+  **Recover romset names** gives renamed files their name back (from the gamelist backups or
+  their chips).
 - **Clear fields**: empty a data field, a flag, the play stats or a media type in the whole
   system, the games shown or the marked ones.
 - Repeated gamelist entries (the same ROM twice) are found and merged.
@@ -83,6 +86,11 @@ Italian and German.
 **Play**
 - Launch games with ES-DE's emulator setup (or your own command per system); play time and
   count are saved.
+- **Emulator per game (arcade)**: each MAME / FBNeo / Naomi set is checked against the DATs of
+  FinalBurn Neo, MAME (current), MAME 2010 and MAME 2003-Plus, downloaded in one click. It says
+  which emulators can run it and what's missing (BIOS, parent, device, CHD), proposes the one that
+  works and remembers it for that game. Press Play on a set its emulator can't run and meROMS
+  offers to play it with one that can.
 - **Couch mode**: full screen, for a gamepad.
 - **Which game?**: a roulette picks one for you. **Continue playing** on the start screen.
 - **RetroAchievements**: which games are compatible and your progress.
@@ -90,8 +98,10 @@ Italian and German.
 
 **Organise and move**
 - Several **profiles** (libraries), also on an SD card or USB disk that isn't always plugged in.
-- **DAT files** (MAME, Logiqx, No-Intro): missing games, unknown files, clones and BIOS; ROMs
-  recognised by their content (CRC32, also inside zip/7z).
+- **DAT files** (MAME, Logiqx, No-Intro): missing games (one row per game with its versions;
+  betas, demos and hacks left out unless you want them), unknown files, clones and BIOS; ROMs
+  recognised by their content (CRC32, also inside zip/7z). A **Collection** bar in the system
+  summary says how many of the DAT's games you have.
 - Multi-disc `.m3u` playlists, custom collections, **BIOS check**, discs to **CHD**.
 - **Move** games to another system or subfolder, take a whole system to another profile,
   **import** ROMs, **delete** a system, compare with another folder, **export to a device**
@@ -188,6 +198,12 @@ ROM folder, local, on a network drive or on an SD card.
 **Can it run my games?**
 Yes, with ES-DE's emulator setup (the one ES-DE would use on your computer, plus your
 `custom_systems`), or a command you set per system.
+
+**My arcade game doesn't start. Which emulator should I use?**
+Open **Tools > Emulator per game** in the arcade system and download the DATs. Each set shows
+whether it's complete for FinalBurn Neo, MAME (current), MAME 2010 and MAME 2003-Plus, or what it
+lacks (a BIOS, its parent, a device, a CHD, or chips of another MAME version). Apply the proposed
+emulator to the games that need it; it's written to the gamelist, so ES-DE uses it too.
 
 | System details | Game editor |
 |---|---|

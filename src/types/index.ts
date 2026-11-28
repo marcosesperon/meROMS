@@ -337,6 +337,8 @@ export interface RenameEntry {
   pending?: boolean;
   /** "scraper" source: the scraper didn't answer for this ROM (timeout...); Search retries it */
   unanswered?: boolean;
+  /** Arcade: el fichero se queda con el nombre del romset; solo puede cambiar el título */
+  file_locked?: boolean;
 }
 
 /** Qué hacer con las versiones que sobran: apartarlas (carpeta de apartados), ocultarlas o a la papelera */

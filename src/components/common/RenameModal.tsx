@@ -13,6 +13,7 @@ import { TaskProgress } from "./TaskProgress";
 import { CloseButton } from "./CloseButton";
 import { ProcessingLabel } from "./ProcessingLabel";
 import { useBlockClose } from "../../hooks/useBlockClose";
+import { isArcadeSystem, systemFolderOf } from "../../utils/arcade";
 
 interface RenameModalProps {
   open: boolean;
@@ -49,6 +50,9 @@ export function RenameModal({ open, systemPath, gamePaths, onClose, onDone }: Re
   // Lo escrito a mano (por ruta): se pierde al cambiar las opciones, que rehacen la propuesta
   const [files, setFiles] = useState<Record<string, string>>({});
   const [titles, setTitles] = useState<Record<string, string>>({});
+  // Arcade: el emulador busca el juego por el nombre del fichero (el del romset), así que aquí
+  // solo cambian los títulos (el backend tampoco propone ni acepta otro nombre de fichero)
+  const filesLocked = isArcadeSystem(systemFolderOf(systemPath));
   const previewTask = useTask();
   const renameTask = useTask();
   const busy = previewTask.running || renameTask.running;
@@ -199,8 +203,8 @@ export function RenameModal({ open, systemPath, gamePaths, onClose, onDone }: Re
               <label className="flex items-center gap-2 cursor-pointer text-zinc-300">
                 <input
                   type="checkbox"
-                  checked={options.renameFiles}
-                  disabled={busy}
+                  checked={options.renameFiles && !filesLocked}
+                  disabled={busy || filesLocked}
                   onChange={() => setOptions({ ...options, renameFiles: !options.renameFiles })}
                   className="rounded border-zinc-600 bg-zinc-700 text-indigo-600"
                 />
@@ -224,6 +228,7 @@ export function RenameModal({ open, systemPath, gamePaths, onClose, onDone }: Re
                 </span>
               )}
             </div>
+            {filesLocked && <p className="px-4 py-1.5 text-xs text-amber-300 border-b border-zinc-700/60">{t("rename.filesLocked")}</p>}
             {/* Avisos del scraper: ROMs sin preguntar todavía o que no contestaron */}
             {!busy && scraperPending > 0 && (
               <p className="px-4 py-1.5 text-xs text-amber-400 border-b border-zinc-700/60">
@@ -276,7 +281,7 @@ export function RenameModal({ open, systemPath, gamePaths, onClose, onDone }: Re
                             <input
                               type="text"
                               value={r.file}
-                              disabled={!options.renameFiles || !hasExtension(entry)}
+                              disabled={!options.renameFiles || !hasExtension(entry) || !!entry.file_locked}
                               onChange={(e) => setFiles((prev) => ({ ...prev, [path]: e.target.value }))}
                               className={`w-full bg-zinc-900 border rounded px-2 py-1 text-sm focus:outline-none focus:border-indigo-500 disabled:opacity-50 ${
                                 r.fileChanges && r.blocked

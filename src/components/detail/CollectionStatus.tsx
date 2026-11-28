@@ -6,6 +6,7 @@ import { collectionRulesFrom } from "../../utils/collectionRules";
 import { hasArrmSortname, hasInvalidData, lacksData, missingMedia, repeatedPaths, type IssueKind, type StatusItems } from "../../utils/collectionStatus";
 import { formatAgo } from "../../utils/format";
 import { getActiveProfile } from "../../utils/profiles";
+import { isArcadeSystem, withoutRomsetName } from "../../utils/arcade";
 import type { OrderStep } from "../../utils/orderSteps";
 import { CheckIcon } from "../common/Icons";
 
@@ -76,6 +77,7 @@ export function CollectionStatus() {
   const setFilters = useAppStore((s) => s.setFilters);
   const openTool = useAppStore((s) => s.openTool);
   const check = useAppStore((s) => s.checkCollectionStatus);
+  const systemName = useAppStore((s) => s.selectedSystem?.name ?? "");
 
   const rules = collectionRulesFrom(settings.collection_rules);
   const isEsde = getActiveProfile(settings)?.kind === "esde";
@@ -86,6 +88,7 @@ export function CollectionStatus() {
   const invalid = games.filter(hasInvalidData).length;
   const arrmSort = games.filter(hasArrmSortname).length;
   const repeated = repeatedPaths(games).size;
+  const noRomsetName = withoutRomsetName(games, systemName).length;
 
   // Línea de medios: se ve en su pestaña de la ventana Medios y la arregla «Limpiar medios»
   const mediaLine = (kind: IssueKind, part: StatusItems | undefined, count: (p: StatusItems) => number, key: TranslationKeys, tab: string): StatusLine => ({
@@ -123,6 +126,20 @@ export function CollectionStatus() {
     {
       group: "colstatus.groupNames",
       items: [
+        // Arcade: fichero sin el nombre del romset (no se arregla renombrando con las reglas, sino
+        // devolviéndole su nombre)
+        ...(isArcadeSystem(systemName)
+          ? [
+              {
+                kind: "romset" as IssueKind,
+                values: [noRomsetName],
+                text: ([n]: number[]) => t("colstatus.romset", { count: n }),
+                filter: true,
+                view: { id: "romsets" as const },
+                fixTool: { id: "romsets" as const },
+              },
+            ]
+          : []),
         {
           kind: "names",
           values: names ? [names.files.length, names.titles.length] : null,

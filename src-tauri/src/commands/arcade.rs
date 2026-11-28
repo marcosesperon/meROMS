@@ -73,9 +73,9 @@ pub fn core_of_label(label: &str) -> Option<&'static str> {
     CORES.iter().find(|c| c.labels.contains(&label)).map(|c| c.id)
 }
 
-/// ¿Sistema arcade con estos núcleos? Los de `is_arcade_system` salvo Model 2/3 (otros emuladores)
+/// ¿Sistema arcade con estos núcleos? Los de `is_arcade_system` salvo Model 2/3 y Daphne (otros emuladores)
 pub fn is_checked_system(folder: &str) -> bool {
-    super::scraper_adb::is_arcade_system(folder) && !matches!(folder.to_lowercase().as_str(), "model2" | "model3")
+    super::scraper_adb::is_arcade_system(folder) && !matches!(folder.to_lowercase().as_str(), "model2" | "model3" | "daphne")
 }
 
 // ---------- DAT guardados ----------
@@ -581,6 +581,155 @@ pub fn apply_emulators(app: tauri::AppHandle, system_path: String, changes: Vec<
     Ok(count)
 }
 
+// ---------- Recuperar nombres de romset ----------
+
+/// Un fichero arcade que no lleva nombre de romset y el que le corresponde
+#[derive(Debug, Clone, Serialize)]
+pub struct RomsetFix {
+    pub path: String,
+    /// Título del juego en la gamelist
+    pub name: Option<String>,
+    /// Nombre del fichero ahora, sin extensión
+    pub current: String,
+    /// Nombre de romset propuesto (None = no se sabe)
+    pub proposed: Option<String>,
+    /// De dónde sale: "backup" (una copia de la gamelist) o "dat" (los chips del zip)
+    pub source: Option<String>,
+    /// Con "dat": el núcleo cuyo DAT lo reconoce y si el zip tiene todos los chips del set
+    pub core: Option<String>,
+    pub complete: bool,
+    /// "exists" = ya hay un fichero con ese nombre · "duplicate" = otro juego saldría igual
+    pub conflict: Option<String>,
+}
+
+/// Nombre del fichero sin extensión
+fn stem_of(path: &str) -> String {
+    Path::new(path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()
+}
+
+/// Los juegos de un sistema arcade cuyo fichero no lleva nombre de romset (renombrados con las
+/// reglas, p. ej.) y el nombre que les toca: el que tenían según las copias de la gamelist (mismo
+/// id de ScreenScraper, MD5 o título) o, si no, el set que reconocen los DAT descargados por los
+/// CRC de sus chips (primero el núcleo con el que se juega, luego el orden de preferencia; gana
+/// uno completo).
+#[tauri::command(async)]
+pub fn romset_names(app: tauri::AppHandle, system_path: String, task: Option<String>) -> Result<Vec<RomsetFix>, String> {
+    let (layout, system) = super::system_context(&app, &system_path)?;
+    if !super::scraper_adb::is_arcade_system(&system.name) {
+        return Ok(Vec::new());
+    }
+    let progress = Progress::new(&app, task);
+    let list = super::gamelist::read_gamelist_with(&layout, &system, &progress)?;
+    let short = super::scraper_adb::looks_like_short_name;
+    let wrong: Vec<_> = list
+        .games
+        .iter()
+        .filter(|g| !short(&stem_of(&g.path)) && system.rom_dir.join(strip_dot_slash(&g.path)).exists())
+        .collect();
+    if wrong.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    // Lo que dicen las copias: juego de hoy → nombres cortos que tuvo
+    progress.phase("backups");
+    let mut from_backups: HashMap<String, HashSet<String>> = HashMap::new();
+    for (old, now) in super::media_reuse::old_names(&layout, &system, &list.games) {
+        if short(&old) {
+            from_backups.entry(now).or_default().insert(old);
+        }
+    }
+    // Los DAT, solo si hacen falta (un índice de MAME actual tarda un poco en montarse)
+    let settings = super::settings::get_settings(app.clone())?;
+    let mut indexes: Vec<(String, Arc<ArcadeIndex>)> = Vec::new();
+    let needs_dats = wrong.iter().any(|g| from_backups.get(&g.path).is_none_or(|s| s.len() != 1));
+    if needs_dats {
+        for id in core_order(&settings) {
+            if let Some(ix) = load_index(&app, &id)? {
+                indexes.push((id, ix));
+            }
+        }
+    }
+    let lookups: Vec<(&str, arcade::CrcLookup)> = indexes.iter().map(|(id, ix)| (id.as_str(), arcade::CrcLookup::new(ix))).collect();
+    // El mismo zip puede llamarse distinto en cada núcleo (`megaman` en MAME 2003-Plus, `megamana`
+    // en FBNeo): manda el del emulador con el que se juega
+    let choices = super::launch::emulator_choices(&app, &system_path)?;
+
+    let total = wrong.len();
+    let mut out: Vec<RomsetFix> = Vec::with_capacity(total);
+    for (i, game) in wrong.into_iter().enumerate() {
+        progress.check()?;
+        let current = stem_of(&game.path);
+        progress.step("checking", i + 1, total, &current);
+        let mut fix = RomsetFix { path: game.path.clone(), name: game.name.clone(), current, proposed: None, source: None, core: None, complete: false, conflict: None };
+        // Un solo nombre antiguo: ese. Si hubo varios, que decida el contenido
+        if let Some(old) = from_backups.get(&game.path).filter(|s| s.len() == 1).and_then(|s| s.iter().next()) {
+            fix.proposed = Some(old.clone());
+            fix.source = Some("backup".into());
+            fix.complete = true;
+        } else {
+            let rom = system.rom_dir.join(strip_dot_slash(&game.path));
+            let crcs: HashSet<u32> = crate::rom_hash::archive_entries(&rom)
+                .map(|entries| entries.iter().filter_map(|e| u32::from_str_radix(&e.crc, 16).ok()).collect())
+                .unwrap_or_default();
+            let own = game.altemulator.as_deref().map(str::trim).filter(|a| !a.is_empty());
+            let playing = choices.chosen(own).as_deref().and_then(core_of_label);
+            let mut ordered: Vec<&(&str, arcade::CrcLookup)> = lookups.iter().collect();
+            ordered.sort_by_key(|(id, _)| Some(*id) != playing);
+            let mut best: Option<(&str, arcade::Identified)> = None;
+            for (id, look) in ordered {
+                if let Some(found) = look.identify(&crcs) {
+                    let complete = found.complete;
+                    if best.as_ref().is_none_or(|(_, b)| complete && !b.complete) {
+                        best = Some((id, found));
+                    }
+                    if complete {
+                        break;
+                    }
+                }
+            }
+            if let Some((id, found)) = best {
+                fix.proposed = Some(found.name);
+                fix.source = Some("dat".into());
+                fix.core = Some(id.to_string());
+                fix.complete = found.complete;
+            }
+        }
+        out.push(fix);
+    }
+    mark_romset_conflicts(&mut out, &system.rom_dir);
+    out.sort_by_key(|f| f.current.to_lowercase());
+    Ok(out)
+}
+
+/// Marca los nombres que no se pueden poner: otro fichero ya lo tiene, o dos juegos acabarían
+/// igual (sin distinguir mayúsculas, como los discos de macOS y Windows)
+fn mark_romset_conflicts(fixes: &mut [RomsetFix], rom_dir: &Path) {
+    let target = |f: &RomsetFix| -> Option<String> {
+        let current = Path::new(strip_dot_slash(&f.path));
+        let ext = current.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+        let parent = current.parent().map(|p| p.to_string_lossy().to_string()).filter(|p| !p.is_empty());
+        let file = format!("{}{}", f.proposed.as_deref()?, ext);
+        Some(match parent {
+            Some(p) => format!("{}/{}", p, file),
+            None => file,
+        })
+    };
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    for f in fixes.iter() {
+        if let Some(t) = target(f) {
+            *seen.entry(t.to_lowercase()).or_default() += 1;
+        }
+    }
+    for f in fixes.iter_mut() {
+        let Some(t) = target(f) else { continue };
+        if seen.get(&t.to_lowercase()).copied().unwrap_or(0) > 1 {
+            f.conflict = Some("duplicate".into());
+        } else if rom_dir.join(&t).exists() {
+            f.conflict = Some("exists".into());
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -654,5 +803,30 @@ mod tests {
         assert!(files.crcs("nada").is_none());
         assert!(files.has_chd("kinst", "kinst") && !files.has_chd("kinst", "otro"));
     }
-}
 
+    #[test]
+    fn romset_names_that_clash_are_marked() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("sf2.zip"), b"x").unwrap();
+        let fix = |path: &str, proposed: Option<&str>| RomsetFix {
+            path: path.into(),
+            name: None,
+            current: stem_of(path),
+            proposed: proposed.map(String::from),
+            source: Some("backup".into()),
+            core: None,
+            complete: true,
+            conflict: None,
+        };
+        let mut fixes = vec![
+            fix("./Street Fighter II (USA).zip", Some("sf2")),
+            fix("./Strider (USA).zip", Some("strider")),
+            fix("./Mercs (USA).zip", Some("mercs")),
+            fix("./Mercs (World).zip", Some("MERCS")),
+            fix("./Nadie.zip", None),
+        ];
+        mark_romset_conflicts(&mut fixes, dir.path());
+        let conflicts: Vec<Option<&str>> = fixes.iter().map(|f| f.conflict.as_deref()).collect();
+        assert_eq!(conflicts, [Some("exists"), None, Some("duplicate"), Some("duplicate"), None]);
+    }
+}

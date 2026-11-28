@@ -19,8 +19,8 @@ const API: &str = "https://adb.arcadeitalia.net/service_scraper.php?ajax=query_m
 pub fn is_arcade_system(folder_name: &str) -> bool {
     matches!(
         folder_name.to_lowercase().as_str(),
-        "arcade" | "mame" | "fba" | "fbneo" | "cps" | "cps1" | "cps2" | "cps3" | "neogeo" | "naomi" | "naomi2" | "naomigd"
-            | "atomiswave" | "model2" | "model3" | "stv"
+        "arcade" | "mame" | "mame-advmame" | "mame-mame4all" | "hbmame" | "fba" | "fbneo" | "cps" | "cps1" | "cps2" | "cps3"
+            | "neogeo" | "naomi" | "naomi2" | "naomigd" | "atomiswave" | "model2" | "model3" | "stv" | "daphne"
     )
 }
 

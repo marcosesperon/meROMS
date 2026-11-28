@@ -486,8 +486,8 @@
             <div class="tour-text">
               <h3><span lang="en">Play with ES-DE's emulators</span><span lang="es">Juega con los emuladores de ES-DE</span></h3>
               <p>
-                <span lang="en">meROMS brings ES-DE's launch configuration, so ES-DE doesn't need to be installed (your own <code>custom_systems</code> are used too). Pick the emulator of each system or write your own command; if something is missing, meROMS tells you what. While you play, meROMS steps aside; when the emulator closes it comes back and saves plays, last played and time played.</span>
-                <span lang="es">meROMS trae la configuración de ES-DE para lanzar juegos, así que no hace falta tener ES-DE instalado (también usa tu <code>custom_systems</code>). Elige el emulador de cada sistema o escribe tu propio comando; si falta algo, meROMS te dice qué. Mientras juegas, meROMS se aparta; al cerrar el emulador vuelve y apunta partidas, última vez y tiempo jugado.</span>
+                <span lang="en">meROMS brings ES-DE's launch configuration, so ES-DE doesn't need to be installed (your own <code>custom_systems</code> are used too). Pick the emulator of each system or write your own command; if something is missing, meROMS tells you what. For arcade, each set is checked against the FinalBurn Neo and MAME DATs, so you know which emulator can run it before you press Play. While you play, meROMS steps aside; when the emulator closes it comes back and saves plays, last played and time played.</span>
+                <span lang="es">meROMS trae la configuración de ES-DE para lanzar juegos, así que no hace falta tener ES-DE instalado (también usa tu <code>custom_systems</code>). Elige el emulador de cada sistema o escribe tu propio comando; si falta algo, meROMS te dice qué. En arcade, cada set se compara con los DAT de FinalBurn Neo y MAME, así que sabes qué emulador lo mueve antes de pulsar Jugar. Mientras juegas, meROMS se aparta; al cerrar el emulador vuelve y apunta partidas, última vez y tiempo jugado.</span>
               </p>
             </div>
             <a class="shot" href="images/play.jpg" data-viewer><img src="images/play.jpg" width="1600" height="1000" loading="lazy" alt="Choosing the emulator of a system"></a>
@@ -559,7 +559,7 @@
           <div class="card">
             <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div>
             <h3><span lang="en">DAT files</span><span lang="es">Ficheros DAT</span></h3>
-            <p><span lang="en">Load a MAME, Logiqx or No-Intro DAT per system: missing games, unknown files, clones and BIOS, and a "hide clones" filter. ROMs are recognised by their content (CRC, also inside zip and 7z), and Rename can give them the DAT's official names.</span><span lang="es">Carga un DAT de MAME, Logiqx o No-Intro por sistema: juegos que faltan, ficheros desconocidos, clones y BIOS, y un filtro para ocultar clones. Las ROMs se reconocen por su contenido (CRC, también dentro de zip y 7z) y Renombrar puede darles el nombre oficial del DAT.</span></p>
+            <p><span lang="en">Load a MAME, Logiqx or No-Intro DAT per system: missing games (their versions grouped into one), unknown files, clones and BIOS, and a "hide clones" filter. A Collection bar says how many of the DAT's games you have. ROMs are recognised by their content (CRC, also inside zip and 7z), and Rename can give them the DAT's official names.</span><span lang="es">Carga un DAT de MAME, Logiqx o No-Intro por sistema: juegos que faltan (con sus versiones agrupadas en uno), ficheros desconocidos, clones y BIOS, y un filtro para ocultar clones. Una barra de Colección dice cuántos juegos del DAT tienes. Las ROMs se reconocen por su contenido (CRC, también dentro de zip y 7z) y Renombrar puede darles el nombre oficial del DAT.</span></p>
           </div>
           <div class="card">
             <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h4M7 13h10M7 17h6"/></svg></div>
@@ -679,7 +679,7 @@
           <div class="card">
             <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z"/></svg></div>
             <h3><span lang="en">Play</span><span lang="es">Jugar</span></h3>
-            <p><span lang="en">Launch games with ES-DE's emulators (or your own command), per system. Play count, last played and time played are saved when the emulator closes.</span><span lang="es">Lanza los juegos con los emuladores de ES-DE (o tu propio comando), por sistema. Al cerrar el emulador se apuntan las partidas, la última vez y el tiempo jugado.</span></p>
+            <p><span lang="en">Launch games with ES-DE's emulators (or your own command), per system. Play count, last played and time played are saved when the emulator closes. Arcade sets get the emulator that can run them, game by game.</span><span lang="es">Lanza los juegos con los emuladores de ES-DE (o tu propio comando), por sistema. Al cerrar el emulador se apuntan las partidas, la última vez y el tiempo jugado. Los sets arcade llevan el emulador que los mueve, juego a juego.</span></p>
           </div>
           <div class="card">
             <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
@@ -745,7 +745,7 @@
           </div>
           <div class="tool">
             <div><b><span lang="en">DAT...</span><span lang="es">DAT...</span></b></div>
-            <p><span lang="en">Load a MAME, Logiqx or No-Intro DAT for the system: games you're missing, files the DAT doesn't know, clone and BIOS tags, and names taken from the DAT. <b>Check by content</b> recognises ROMs by their CRC whatever their name (zip and 7z instantly; loose files once, then cached).</span><span lang="es">Carga un DAT de MAME, Logiqx o No-Intro para el sistema: juegos que te faltan, ficheros que el DAT no conoce, marcas de clon y BIOS, y nombres sacados del DAT. <b>Comprobar por contenido</b> reconoce las ROMs por su CRC se llamen como se llamen (zip y 7z al instante; los sueltos una vez y luego en caché).</span></p>
+            <p><span lang="en">Load a MAME, Logiqx or No-Intro DAT for the system: games you're missing (one row per game, its regions and revisions inside; betas, demos and hacks only if you ask), files the DAT doesn't know, clone and BIOS tags, and names taken from the DAT. <b>Check by content</b> recognises ROMs by their CRC whatever their name (zip and 7z instantly; loose files once, then cached).</span><span lang="es">Carga un DAT de MAME, Logiqx o No-Intro para el sistema: juegos que te faltan (una fila por juego, con sus regiones y revisiones dentro; betas, demos y hacks solo si los pides), ficheros que el DAT no conoce, marcas de clon y BIOS, y nombres sacados del DAT. <b>Comprobar por contenido</b> reconoce las ROMs por su CRC se llamen como se llamen (zip y 7z al instante; los sueltos una vez y luego en caché).</span></p>
           </div>
         </div>
 
@@ -770,6 +770,14 @@
           <div class="tool">
             <div><b><span lang="en">Check achievements...</span><span lang="es">Comprobar logros…</span></b></div>
             <p><span lang="en">With your RetroAchievements account: looks up every ROM of the system by its RetroAchievements hash, with your progress. It gives the trophy in the list and the achievements filter.</span><span lang="es">Con tu cuenta de RetroAchievements: busca cada ROM del sistema por su huella de RetroAchievements, con tu progreso. Da el trofeo de la lista y el filtro de logros.</span></p>
+          </div>
+          <div class="tool">
+            <div><b><span lang="en">Recover romset names...</span><span lang="es">Recuperar nombres de romset…</span></b></div>
+            <p><span lang="en">Arcade emulators find each game by its file name, the romset's short name (<code>sfa.zip</code>), so in arcade systems Rename only changes titles. Files renamed before get their name back: the one in the gamelist backups or, if not there, the set their chips match in the DATs. Media and collections follow, with Undo.</span><span lang="es">Los emuladores arcade buscan cada juego por el nombre del fichero, el nombre corto del romset (<code>sfa.zip</code>), así que en los sistemas arcade Renombrar solo cambia títulos. Los ficheros renombrados antes recuperan su nombre: el de las copias del gamelist o, si no está, el del set que reconocen sus chips en los DAT. Medios y colecciones van detrás, con Deshacer.</span></p>
+          </div>
+          <div class="tool">
+            <div><b><span lang="en">Emulator per game...</span><span lang="es">Emulador por juego…</span></b></div>
+            <p><span lang="en">Arcade systems: downloads the DATs of FinalBurn Neo, MAME (current, or the version you pick), MAME 2010 and MAME 2003-Plus and checks every set against each one: complete, needs a BIOS, its parent, a device or a CHD, or it's another MAME version. It proposes the emulator that runs it (in your order of preference) and writes it to the gamelist, with Undo.</span><span lang="es">Sistemas arcade: descarga los DAT de FinalBurn Neo, MAME (el actual o la versión que elijas), MAME 2010 y MAME 2003-Plus y compara cada set con todos: completo, le falta BIOS, su padre, un dispositivo o un CHD, o es de otra versión de MAME. Propone el emulador que lo mueve (en tu orden de preferencia) y lo escribe en el gamelist, con Deshacer.</span></p>
           </div>
         </div>
 

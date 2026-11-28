@@ -379,6 +379,79 @@ fn bios_of<'a>(index: &'a ArcadeIndex, machine: &'a Machine) -> Option<&'a str> 
     None
 }
 
+// ---------- Reconocer un set por su contenido ----------
+
+/// Índice inverso de un DAT: de cada CRC, las máquinas (juegos, no BIOS ni dispositivos) que lo
+/// llevan. Sirve para saber de qué set es un zip renombrado sin mirar su nombre.
+pub struct CrcLookup<'a> {
+    index: &'a ArcadeIndex,
+    by_crc: HashMap<u32, Vec<&'a str>>,
+}
+
+/// Lo que se reconoce de un zip: el set y si tiene todos sus chips propios
+#[derive(Debug, Clone, PartialEq)]
+pub struct Identified {
+    pub name: String,
+    pub complete: bool,
+}
+
+impl<'a> CrcLookup<'a> {
+    pub fn new(index: &'a ArcadeIndex) -> Self {
+        let mut by_crc: HashMap<u32, Vec<&'a str>> = HashMap::new();
+        for (name, m) in &index.machines {
+            if m.bios || m.device {
+                continue;
+            }
+            for chip in m.chips.iter().filter(|c| !c.optional) {
+                let list = by_crc.entry(chip.crc).or_default();
+                if list.last() != Some(&name.as_str()) {
+                    list.push(name);
+                }
+            }
+        }
+        CrcLookup { index, by_crc }
+    }
+
+    /// El set al que pertenece un zip con estos CRC. Gana el que tiene todos sus chips propios
+    /// (los que no vienen del padre ni de la BIOS) y más coincidencias; si ese clon no explica todo
+    /// el zip y el padre está completo, el padre (un zip «merged» lleva el padre y los chips de sus
+    /// clones). Hace falta
+    /// que coincida al menos la mitad de lo que hay en el zip: si no, no se sabe.
+    pub fn identify(&self, crcs: &HashSet<u32>) -> Option<Identified> {
+        if crcs.is_empty() {
+            return None;
+        }
+        let candidates: HashSet<&str> = crcs.iter().filter_map(|c| self.by_crc.get(c)).flatten().copied().collect();
+        // (completo, coincidencias, menos chips de más, nombre) para que el orden no dependa del HashMap
+        let score = |name: &str| {
+            let m = &self.index.machines[name];
+            let chips: Vec<&Chip> = m.chips.iter().filter(|c| !c.optional).collect();
+            let matched = chips.iter().filter(|c| crcs.contains(&c.crc)).count();
+            let own: Vec<&&Chip> = chips.iter().filter(|c| !c.merged).collect();
+            let complete = own.iter().all(|c| crcs.contains(&c.crc));
+            // Sin ningún chip propio (solo la BIOS o el padre) no cuenta: no dice qué juego es
+            let matched = if own.iter().any(|c| crcs.contains(&c.crc)) { matched } else { 0 };
+            (complete && matched > 0, matched, chips.len())
+        };
+        let best = candidates
+            .iter()
+            .map(|n| (*n, score(n)))
+            .max_by(|(an, a), (bn, b)| (a.0, a.1).cmp(&(b.0, b.1)).then(b.2.cmp(&a.2)).then(bn.cmp(an)))?;
+        let (mut name, (complete, matched, _)) = best;
+        if matched == 0 || matched * 2 < crcs.len() {
+            return None;
+        }
+        // Un clon que no explica todo el zip, con el padre completo dentro: es un «merged» del padre
+        let explains_all = matched >= crcs.len();
+        if let Some(parent) = self.index.machines[name].cloneof.as_deref().filter(|_| !explains_all) {
+            if self.index.machines.contains_key(parent) && score(parent).0 {
+                name = parent;
+            }
+        }
+        Some(Identified { name: name.to_string(), complete })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -534,5 +607,26 @@ mod tests {
         assert_eq!(diagnose(&ix, "pacman", &disk).state, SetState::Absent);
         assert_eq!(diagnose(&ix, "neogeo", &disk).state, SetState::NotAGame);
     }
-}
 
+    #[test]
+    fn a_renamed_zip_is_recognised_by_its_chips() {
+        let ix = index();
+        let look = CrcLookup::new(&ix);
+        let set = |crcs: &[u32]| crcs.iter().copied().collect::<HashSet<u32>>();
+        // El original, completo
+        assert_eq!(look.identify(&set(&[0xa01, 0xa02])), Some(Identified { name: "sf2".into(), complete: true }));
+        // Un clon «split»: solo su chip propio
+        assert_eq!(look.identify(&set(&[0xb01])), Some(Identified { name: "sf2ua".into(), complete: true }));
+        // Un clon «non-merged»: sus chips y el compartido con el padre
+        assert_eq!(look.identify(&set(&[0xb01, 0xa02])).unwrap().name, "sf2ua");
+        // Un «merged»: el padre con los chips del clon dentro
+        assert_eq!(look.identify(&set(&[0xa01, 0xa02, 0xb01])).unwrap().name, "sf2");
+        // Con la BIOS dentro también vale
+        assert_eq!(look.identify(&set(&[0x201, 0x202, 0xe1, 0xe3])).unwrap().name, "mslug");
+        // Le falta un chip: se reconoce, pero incompleto
+        assert_eq!(look.identify(&set(&[0x201])), Some(Identified { name: "mslug".into(), complete: false }));
+        // Nada que ver, o la BIOS sola: no se sabe
+        assert_eq!(look.identify(&set(&[0x999, 0x998, 0xa01])), None);
+        assert_eq!(look.identify(&set(&[0xe1, 0xe3])), None);
+    }
+}

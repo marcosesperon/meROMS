@@ -47,6 +47,9 @@ pub struct RenameEntry {
     /// «Scraper» source: the scraper didn't answer for this ROM (timeout…); «Search» retries it
     #[serde(default)]
     pub unanswered: bool,
+    /// Arcade: el fichero se queda con su nombre (el del romset); solo puede cambiar el título
+    #[serde(default)]
+    pub file_locked: bool,
 }
 
 /// Fuentes del nombre de fichero, en el orden que elige el usuario: gana la primera que da nombre.
@@ -190,6 +193,13 @@ fn rename_preview_now(
 ) -> Result<Vec<RenameEntry>, String> {
     let settings = crate::commands::settings::get_settings(app.clone())?;
     let (layout, system) = super::system_context(&app, &system_path)?;
+    // Arcade: el emulador busca el juego por el nombre del fichero (el del romset), así que solo
+    // se propone el título
+    let keep_files = keeps_file_names(&system);
+    let mut options = options;
+    if keep_files {
+        options.rename_files = false;
+    }
     let progress = Progress::new(&app, task);
     let gamelist = crate::commands::gamelist::read_gamelist_with(&layout, &system, &progress)?;
     let rules = CompiledRules::new(&settings.rename_rules_or_default());
@@ -225,6 +235,11 @@ fn rename_preview_now(
             scraper: scraped.names.get(&game.path).map(String::as_str),
         };
         let mut entry = propose(game, &options, &rules, &found);
+        if keep_files {
+            entry.proposed_name = entry.current_name.clone();
+            entry.can_rename = false;
+            entry.file_locked = true;
+        }
         entry.pending = scraped.pending.contains(&game.path);
         entry.unanswered = scraped.failed.contains(&game.path);
         entries.push(entry);
@@ -235,6 +250,12 @@ fn rename_preview_now(
 
     entries.sort_by(|a, b| a.current_name.to_lowercase().cmp(&b.current_name.to_lowercase()));
     Ok(entries)
+}
+
+/// ¿Sistema cuyos ficheros no se pueden renombrar? Los arcade: FBNeo, MAME, Flycast… buscan el
+/// juego por el nombre del zip (el del romset, `sfa.zip`); con otro nombre ya no lo encuentran.
+pub(crate) fn keeps_file_names(system: &SystemRef) -> bool {
+    super::scraper_adb::is_arcade_system(&system.name)
 }
 
 /// Los nombres que las fuentes de fuera (DAT, scraper) tienen para un juego, sin extensión
@@ -367,6 +388,7 @@ fn propose_once(game: &crate::models::Game, options: &RenameOptions, rules: &Com
         conflict: None,
         pending: false,
         unanswered: false,
+        file_locked: false,
     }
 }
 
@@ -419,6 +441,7 @@ fn target_conflict(rom_dir: &Path, game_path: &str, new_name: &str) -> Option<St
         conflict: None,
         pending: false,
         unanswered: false,
+        file_locked: false,
     }];
     mark_conflicts(&mut entry, rom_dir);
     mark_track_conflicts(&mut entry, rom_dir);
@@ -534,6 +557,7 @@ pub fn rename_roms(
 ) -> Result<RenameResult, String> {
     let (layout, system) = super::system_context(&app, &system_path)?;
     let sys_path = system.rom_dir.clone();
+    let keep_files = keeps_file_names(&system);
     let progress = Progress::new(&app, task);
 
     // write_gamelist() backs the gamelist up before saving
@@ -574,8 +598,11 @@ pub fn rename_roms(
             }
             continue;
         }
-        // Un nombre escrito a mano con caracteres no válidos (o vacío) no se aplica
-        if target_conflict(&sys_path, &req.current_path, &req.new_name).as_deref() == Some("invalid") {
+        // Un nombre escrito a mano con caracteres no válidos (o vacío) no se aplica. En arcade,
+        // solo un nombre de romset (una palabra corta): es lo único que el emulador encuentra, y
+        // así «Recuperar nombres de romset» puede devolverlo
+        let not_a_romset = keep_files && !super::scraper_adb::looks_like_short_name(&req.new_name);
+        if not_a_romset || target_conflict(&sys_path, &req.current_path, &req.new_name).as_deref() == Some("invalid") {
             skipped.push(old_rel.to_string());
             continue;
         }

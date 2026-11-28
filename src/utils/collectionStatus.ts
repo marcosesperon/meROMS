@@ -13,7 +13,7 @@ import {
   type ArcadeReport,
   type ScraperStatus,
 } from "../commands";
-import { isCheckedArcadeSystem } from "./arcade";
+import { isCheckedArcadeSystem, notRomsetNamed, systemFolderOf } from "./arcade";
 import { collectionRulesFrom } from "./collectionRules";
 import { hasMedia, MEDIA_FILTER_FIELDS } from "./mediaFilter";
 import { isBadReleaseDate } from "./format";
@@ -37,6 +37,8 @@ export type IssueKind =
   | "entries"
   | "versions"
   | "names"
+  /** Arcade: ficheros sin el nombre del romset (el emulador no los encuentra) */
+  | "romset"
   | "arrmSort"
   | "data"
   | "invalid"
@@ -138,15 +140,10 @@ export function statusChecks(systemPath: string): { name: string; run: () => Pro
     { name: "reuse", run: () => findReusableMedia(systemPath).then((list) => ({ reuse: items(list.filter((i) => i.reason !== "broken_ref").map((i) => i.game_path)) })) },
     { name: "repeated", run: () => findRepeatedMedia(systemPath).then(() => ({})) },
     // Arcade (solo si hay DAT de algún núcleo): qué sets no van con su emulador
-    ...(isCheckedArcadeSystem(folderOf(systemPath))
+    ...(isCheckedArcadeSystem(systemFolderOf(systemPath))
       ? [{ name: "arcade", run: () => arcadeCheck(systemPath).then((r) => ({ arcade: arcadeStatusOf(r) })) }]
       : []),
   ];
-}
-
-/** Nombre de la carpeta del sistema (el último trozo de la ruta) */
-function folderOf(path: string): string {
-  return path.split(/[\\/]/).filter(Boolean).pop() ?? "";
 }
 
 /** Lo que el estado cuenta del diagnóstico de arcade */
@@ -263,6 +260,9 @@ export function issueGames(kind: IssueKind, ctx: IssueContext): Set<string> | nu
       return ctx.missingRomPaths;
     case "entries":
       return repeatedPaths(ctx.games);
+    // Solo sale en sistemas arcade, así que aquí no hace falta mirar el sistema
+    case "romset":
+      return new Set(notRomsetNamed(ctx.games).map((g) => g.path));
     case "scrapeMiss":
       return ctx.scrapeMisses;
     case "names":

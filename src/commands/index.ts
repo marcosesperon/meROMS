@@ -1495,6 +1495,27 @@ export async function arcadeCheck(systemPath: string, gamePaths?: string[], task
   return invoke("arcade_check", { systemPath, gamePaths: gamePaths ?? null, task });
 }
 
+/** An arcade file without its romset name and the one it should have (see `romset_names`) */
+export interface RomsetFix {
+  path: string;
+  name?: string;
+  /** File name now, without extension */
+  current: string;
+  /** Proposed romset name (null = unknown) */
+  proposed: string | null;
+  /** "backup" = from a gamelist backup, "dat" = recognised by its chips */
+  source: "backup" | "dat" | null;
+  core: ArcadeCoreId | null;
+  /** "dat": the zip has every chip of the set */
+  complete: boolean;
+  conflict: "exists" | "duplicate" | null;
+}
+
+/** Arcade files renamed away from their romset name, with the name to give back */
+export async function romsetNames(systemPath: string, task?: string): Promise<RomsetFix[]> {
+  return invoke("romset_names", { systemPath, task });
+}
+
 /** Writes <altemulator> for those games (label null = back to the system's); backup + Undo */
 export async function applyEmulators(systemPath: string, changes: { path: string; label: string | null }[]): Promise<number> {
   return invoke("apply_emulators", { systemPath, changes });

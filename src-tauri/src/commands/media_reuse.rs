@@ -145,7 +145,7 @@ fn found<'a>(map: &HashMap<String, Option<&'a Game>>, value: Option<String>) -> 
 
 /// Nombres antiguos de las ROMs según las copias de la gamelist: (nombre antiguo, juego de hoy).
 /// El juego de hoy se reconoce por el id de ScreenScraper, el MD5 o el título (si llevan a uno solo).
-fn old_names(layout: &Layout, system: &SystemRef, games: &[Game]) -> Vec<(String, String)> {
+pub(crate) fn old_names(layout: &Layout, system: &SystemRef, games: &[Game]) -> Vec<(String, String)> {
     let Ok(entries) = fs::read_dir(layout.backups_dir(system)) else { return Vec::new() };
     let current: HashSet<&str> = games.iter().map(|g| g.path.as_str()).collect();
     let unique = |pick: &dyn Fn(&Game) -> Option<String>| {

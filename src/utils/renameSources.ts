@@ -130,7 +130,8 @@ export function planRename(entry: RenameEntry, options: RenameOptions, typedFile
   const invalid = !file.trim() || file.trim() !== file || FORBIDDEN.test(file);
   // Un conflicto se salva escribiendo otro nombre
   const blocked = invalid || (!!entry.conflict && file === entry.proposed_name);
-  const fileChanges = options.renameFiles && hasExtension(entry) && file !== entry.current_name;
+  // Arcade (`file_locked`): el emulador busca el juego por el nombre del fichero, nunca se cambia
+  const fileChanges = options.renameFiles && !entry.file_locked && hasExtension(entry) && file !== entry.current_name;
   const typedName = typedFile !== undefined && typedFile !== entry.proposed_name;
   const title =
     typedTitle ??

@@ -34,6 +34,7 @@ import { datReport, listMissingRoms, listNewRoms, profilesAvailable, scrapeSyste
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { DatModal } from "./components/common/DatModal";
 import { ArcadeModal } from "./components/common/ArcadeModal";
+import { RomsetNamesModal } from "./components/common/RomsetNamesModal";
 import { MissingRomsModal } from "./components/common/MissingRomsModal";
 import { useFilteredGames } from "./hooks/useFilteredGames";
 import { isArcadeSystem, isCheckedArcadeSystem } from "./utils/arcade";
@@ -111,7 +112,7 @@ function App() {
   const couchMode = useAppStore((s) => s.couchMode);
   useGamepad();
   // Play: the emulator closed (new play stats); the system's view window lives here too, so
-  // «Configure emulator» can open it from the couch mode
+  // "Configure emulator" can open it from the couch mode
   useEffect(() => {
     const unlisten = listen<GameExited>("game-exited", (e) => useAppStore.getState().gameExited(e.payload));
     return () => {
@@ -459,6 +460,8 @@ function App() {
                   { label: t("bios.button"), onClick: () => openTool("bios") },
                   // Arcade: which emulator runs each set
                   ...(selectedSystem && isCheckedArcadeSystem(selectedSystem.name) ? [{ label: t("arcade.button"), onClick: () => openTool("arcade") }] : []),
+                  // Arcade: give renamed files their romset name back (emulators find games by it)
+                  ...(selectedSystem && isArcadeSystem(selectedSystem.name) ? [{ label: t("romset.button"), onClick: () => openTool("romsets") }] : []),
                   { label: t("ra.toolsButton"), onClick: () => openTool("ra") },
                   { label: t("export.button"), onClick: () => openTool("export"), groupLabel: t("toolbar.groupMove") },
                   { label: t("exportDevice.button"), onClick: () => openTool("exportDevice") },
@@ -639,6 +642,15 @@ function App() {
         open={isTool("arcade")}
         systemPath={selectedSystem?.path || ""}
         onlyPaths={tool?.id === "arcade" ? tool.gamePaths : undefined}
+        onClose={closeTool}
+        onDone={() => {
+          if (selectedSystem) loadGames(selectedSystem.path);
+        }}
+      />
+
+      <RomsetNamesModal
+        open={isTool("romsets")}
+        systemPath={selectedSystem?.path || ""}
         onClose={closeTool}
         onDone={() => {
           if (selectedSystem) loadGames(selectedSystem.path);

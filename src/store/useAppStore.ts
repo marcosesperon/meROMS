@@ -46,6 +46,7 @@ export type ToolId =
   | "transfer"
   | "chd"
   | "arcade"
+  | "romsets"
   | "migrate";
 
 /** Qué herramienta abrir y cómo: pestaña (Medios), pasos marcados (Ponerlo todo en orden) o juegos */

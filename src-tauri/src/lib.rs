@@ -158,6 +158,7 @@ pub fn run() {
             commands::arcade::arcade_delete,
             commands::arcade::arcade_check,
             commands::arcade::apply_emulators,
+            commands::arcade::romset_names,
             commands::launch::launch_game,
             commands::launch::stop_game,
             commands::launch::running_game,
