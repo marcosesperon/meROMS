@@ -194,11 +194,13 @@ fn rename_preview_now(
     let settings = crate::commands::settings::get_settings(app.clone())?;
     let (layout, system) = super::system_context(&app, &system_path)?;
     // Arcade: el emulador busca el juego por el nombre del fichero (el del romset), así que solo
-    // se propone el título
+    // se propone el título. Ese título sale de lo que dicen las fuentes, como si el fichero se
+    // renombrara (con «Renombrar ficheros» apagado saldría del nombre de ahora, `sfa`); después
+    // el fichero se deja como está
     let keep_files = keeps_file_names(&system);
     let mut options = options;
     if keep_files {
-        options.rename_files = false;
+        options.rename_files = true;
     }
     let progress = Progress::new(&app, task);
     let gamelist = crate::commands::gamelist::read_gamelist_with(&layout, &system, &progress)?;
@@ -230,15 +232,15 @@ fn rename_preview_now(
             progress.check()?;
         }
         progress.step("games", i + 1, chosen.len(), &game.path);
+        // Arcade: el DAT de MAME y el scraper dan el nombre del romset (`sfa`), que no es un título
+        let usable = |name: &&str| !keep_files || !super::scraper_adb::looks_like_short_name(name);
         let found = Found {
-            dat: dat_names.get(&rom_of(game)).map(String::as_str),
-            scraper: scraped.names.get(&game.path).map(String::as_str),
+            dat: dat_names.get(&rom_of(game)).map(String::as_str).filter(usable),
+            scraper: scraped.names.get(&game.path).map(String::as_str).filter(usable),
         };
         let mut entry = propose(game, &options, &rules, &found);
         if keep_files {
-            entry.proposed_name = entry.current_name.clone();
-            entry.can_rename = false;
-            entry.file_locked = true;
+            lock_file(&mut entry);
         }
         entry.pending = scraped.pending.contains(&game.path);
         entry.unanswered = scraped.failed.contains(&game.path);
@@ -256,6 +258,17 @@ fn rename_preview_now(
 /// juego por el nombre del zip (el del romset, `sfa.zip`); con otro nombre ya no lo encuentran.
 pub(crate) fn keeps_file_names(system: &SystemRef) -> bool {
     super::scraper_adb::is_arcade_system(&system.name)
+}
+
+/// Arcade: el fichero se queda con su nombre y el título nunca pasa a ser el nombre del romset
+/// (`punisher` no es un título, «Punisher, The» sí)
+fn lock_file(entry: &mut RenameEntry) {
+    entry.proposed_name = entry.current_name.clone();
+    entry.can_rename = false;
+    entry.file_locked = true;
+    if entry.proposed_title.as_deref().is_some_and(|t| t.trim().eq_ignore_ascii_case(&entry.current_name)) {
+        entry.proposed_title = None;
+    }
 }
 
 /// Los nombres que las fuentes de fuera (DAT, scraper) tienen para un juego, sin extensión
@@ -1182,5 +1195,28 @@ mod tests {
         fs::write(d.join("Juego.bin"), "otro").unwrap();
         assert_eq!(target_conflict(d, "./Juego (USA).cue", "Juego").as_deref(), Some("exists"));
         assert_eq!(target_conflict(d, "./Juego (USA).cue", "Juego Bueno"), None);
+    }
+
+    /// Arcade: el título sale de las fuentes aunque el fichero no cambie, y nunca es el romset
+    #[test]
+    fn arcade_titles_come_from_the_sources_never_from_the_romset() {
+        let keep = TagKeep { region: true, language: true, revision: true, status: true, dump: true, other: true };
+        let opts = RenameOptions { article: ArticleMode::End, ..options(&[NameSource::Title], false) };
+        let opts = RenameOptions { keep, ..opts };
+        let arcade = |path: &str, title: &str| {
+            let game = Game { path: path.into(), name: Some(title.into()), ..Default::default() };
+            let mut e = propose_with(&game, &opts, &Found::default());
+            lock_file(&mut e);
+            e
+        };
+        let punisher = arcade("./punisher.zip", "The Punisher");
+        assert_eq!((punisher.proposed_name.as_str(), punisher.proposed_title.as_deref()), ("punisher", Some("Punisher, The")));
+        assert!(punisher.file_locked && !punisher.can_rename);
+        // Ya en formato: nada que cambiar
+        assert_eq!(arcade("./sfa3.zip", "Street Fighter Alpha 3").proposed_title, None);
+        // Un título que ya es el romset no se vuelve a proponer
+        let mut e = propose_with(&Game { path: "./dino.zip".into(), name: None, ..Default::default() }, &opts, &Found::default());
+        lock_file(&mut e);
+        assert_eq!(e.proposed_title, None);
     }
 }

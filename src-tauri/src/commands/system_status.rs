@@ -27,8 +27,8 @@ use crate::layout::{Layout, SystemRef};
 type FolderSig = (usize, u64);
 
 /// Sube cuando cambia lo que se comprueba (p. ej. Normalizar también busca por el título):
-/// lo guardado con otra versión no vale y se vuelve a mirar. 7: Renombrar no toca ficheros arcade
-const STATUS_VERSION: u32 = 7;
+/// lo guardado con otra versión no vale y se vuelve a mirar. 7: Renombrar no toca ficheros arcade; 8: ni propone su romset como título
+const STATUS_VERSION: u32 = 8;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Signature {
