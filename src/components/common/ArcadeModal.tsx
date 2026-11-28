@@ -16,7 +16,8 @@ import {
 import { useAppStore } from "../../store/useAppStore";
 import { askConfirm, showMessage } from "../../utils/dialogs";
 import { reportWithUndo } from "../../utils/undo";
-import { CORE_NAMES, STATE_COLOR, STATE_MARK, describeCheck } from "../../utils/arcadeSets";
+import { CORE_NAMES, STATE_COLOR, STATE_MARK, describeCheck, whyNoProposal } from "../../utils/arcadeSets";
+import { hasRomsetName } from "../../utils/arcade";
 import { useTask } from "../../hooks/useTask";
 import { useBlockClose } from "../../hooks/useBlockClose";
 import { TaskProgress } from "./TaskProgress";
@@ -143,6 +144,7 @@ export function ArcadeModal({ open, systemPath, onlyPaths, onClose, onDone }: Ar
   }
 
   const proposals = (report?.games ?? []).filter((g) => g.proposal);
+  const unnamed = (report?.games ?? []).filter((g) => !hasRomsetName(g)).length;
   const selected = proposals.filter((g) => checked.has(g.path)).length;
   const toggle = (path: string) =>
     setChecked((prev) => {
@@ -187,19 +189,32 @@ export function ArcadeModal({ open, systemPath, onlyPaths, onClose, onDone }: Ar
                 <span className="text-zinc-500">{t("arcade.summary", { games: report.games.length, proposals: proposals.length })}</span>
                 {report.custom && <span className="text-amber-300">{t("arcade.customCommand")}</span>}
               </div>
+              {/* Ficheros sin nombre de romset: ningún DAT los encuentra y otro emulador no los arregla */}
+              {unnamed > 0 && (
+                <div className="px-5 py-2 flex items-center gap-3 border-b border-zinc-700/50 text-xs text-amber-300">
+                  <span className="flex-1">{t("arcade.unnamedNotice", { count: unnamed })}</span>
+                  <button
+                    onClick={() => useAppStore.getState().openTool("romsets")}
+                    className="shrink-0 px-2.5 py-1 rounded bg-zinc-700 text-zinc-100 hover:bg-zinc-600"
+                  >
+                    {t("romset.button")}
+                  </button>
+                </div>
+              )}
               {games.length === 0 ? (
                 <p className="py-12 text-center text-sm text-emerald-400">{t("arcade.allFine")}</p>
               ) : (
                 <table className="w-full text-xs">
                   <thead className="text-zinc-500">
                     <tr className="border-b border-zinc-700/50">
-                      <th className="w-8" />
+                      {/* Mismo margen que el resto de la ventana (px-5): casilla y última columna */}
+                      <th className="w-12 pl-5 pr-2" />
                       <th className="text-left font-medium py-1.5">{t("arcade.colGame")}</th>
                       {report.cores.map((id) => (
                         <th key={id} className="font-medium px-1.5 whitespace-nowrap">{CORE_NAMES[id]}</th>
                       ))}
                       <th className="text-left font-medium px-2">{t("arcade.colCurrent")}</th>
-                      <th className="text-left font-medium px-2">{t("arcade.colProposal")}</th>
+                      <th className="text-left font-medium pl-2 pr-5">{t("arcade.colProposal")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-700/30">
@@ -249,14 +264,17 @@ function hasProblem(g: ArcadeGame): boolean {
 function GameRow({ game, cores, checked, onToggle }: { game: ArcadeGame; cores: ArcadeCoreId[]; checked: boolean; onToggle: () => void }) {
   const { t } = useTranslation();
   const file = game.path.replace(/^\.\//, "");
+  const reason = !game.proposal && hasProblem(game) ? whyNoProposal(game, t) : null;
   return (
     <tr className="hover:bg-zinc-700/20">
-      <td className="text-center">
+      <td className="pl-5 pr-2">
         {game.proposal && <input type="checkbox" checked={checked} onChange={onToggle} className="rounded border-zinc-600 bg-zinc-700 text-indigo-600" />}
       </td>
       <td className="py-1.5 pr-2 max-w-0 w-full">
         <p className="text-sm text-zinc-200 truncate">{game.name || file}</p>
         <p className="text-zinc-500 font-mono truncate">{file}</p>
+        {/* Sin propuesta: por qué y qué hacer */}
+        {reason && <p className={`truncate ${reason.kind === "files" ? "text-amber-300" : "text-zinc-400"}`} title={reason.text}>{reason.text}</p>}
       </td>
       {cores.map((id) => {
         const c = game.checks[id];
@@ -276,7 +294,7 @@ function GameRow({ game, cores, checked, onToggle }: { game: ArcadeGame; cores: 
         {game.current ?? "—"}
         {game.own_emulator && <span className="text-zinc-500"> · {t("arcade.ownEmulator")}</span>}
       </td>
-      <td className="px-2 whitespace-nowrap text-indigo-300">{game.proposal ?? ""}</td>
+      <td className="pl-2 pr-5 whitespace-nowrap text-indigo-300">{game.proposal ?? ""}</td>
     </tr>
   );
 }

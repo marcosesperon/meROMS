@@ -171,7 +171,7 @@ export function CollectionStatus() {
               {
                 kind: "arcade" as IssueKind,
                 values: [parts.arcade.games.length],
-                text: ([n]: number[]) => t("colstatus.arcade", { count: n, proposals: parts.arcade!.proposals }),
+                text: ([n]: number[]) => t("colstatus.arcade", { count: n, proposals: parts.arcade!.proposals, others: parts.arcade!.others }),
                 filter: true,
                 view: { id: "arcade" as const },
                 fixTool: { id: "arcade" as const },

@@ -13,7 +13,7 @@ import {
   type ArcadeReport,
   type ScraperStatus,
 } from "../commands";
-import { isCheckedArcadeSystem, notRomsetNamed, systemFolderOf } from "./arcade";
+import { hasRomsetName, isCheckedArcadeSystem, notRomsetNamed, systemFolderOf } from "./arcade";
 import { collectionRulesFrom } from "./collectionRules";
 import { hasMedia, MEDIA_FILTER_FIELDS } from "./mediaFilter";
 import { isBadReleaseDate } from "./format";
@@ -98,7 +98,8 @@ export interface StatusParts {
   swappedWhole?: boolean;
   legacy?: StatusItems;
   /** Arcade: juegos cuyo set no va con su emulador, y cuántos tienen otro propuesto */
-  arcade?: { games: string[]; proposals: number };
+  /** Arcade: juegos que no van con su emulador, cuántos tienen otro propuesto y cuántos no (les faltan ficheros) */
+  arcade?: { games: string[]; proposals: number; others: number };
 }
 
 /** Lo que el store guarda del estado del sistema abierto */
@@ -146,13 +147,15 @@ export function statusChecks(systemPath: string): { name: string; run: () => Pro
   ];
 }
 
-/** Lo que el estado cuenta del diagnóstico de arcade */
-function arcadeStatusOf(report: ArcadeReport): { games: string[]; proposals: number } {
+/** Lo que el estado cuenta del diagnóstico de arcade. Los ficheros sin nombre de romset no
+ * cuentan aquí: ya salen en su propia línea y se arreglan devolviéndoles el nombre. */
+function arcadeStatusOf(report: ArcadeReport): { games: string[]; proposals: number; others: number } {
   const bad = report.games.filter((g) => {
     const current = g.current_core ? g.checks[g.current_core] : undefined;
-    return !!current && current.state !== "ok" && current.state !== "not_a_game";
+    return hasRomsetName(g) && !!current && current.state !== "ok" && current.state !== "not_a_game";
   });
-  return { games: bad.map((g) => g.path), proposals: bad.filter((g) => g.proposal).length };
+  const proposals = bad.filter((g) => g.proposal).length;
+  return { games: bad.map((g) => g.path), proposals, others: bad.length - proposals };
 }
 
 /** Lo que hace falta para saber qué juegos tienen cada problema */

@@ -1,5 +1,6 @@
 import { arcadeCheck, type ArcadeCoreId, type ArcadeGame, type SetCheck } from "../commands";
 import type { TranslationKeys } from "../i18n/en";
+import { hasRomsetName } from "./arcade";
 
 type T = (key: TranslationKeys, vars?: Record<string, string | number>) => string;
 
@@ -43,6 +44,25 @@ export function checkProblems(check: SetCheck, t: T): string[] {
     lines.push(t("arcade.badChips", { bad: check.bad_chips, total: check.chips }) + names);
   }
   return lines;
+}
+
+/**
+ * Por qué no se propone otro emulador a un juego que no va con el suyo, y qué hacer:
+ * - "name": el fichero no se llama como el romset → Recuperar nombres de romset.
+ * - "files": le faltan ficheros (BIOS, padre, dispositivo, CHD) en su núcleo o en el primero que lo tiene.
+ * - "wrong": sus chips son de otra versión de MAME en todos los DAT.
+ * - "unknown": no está en ningún DAT.
+ */
+export function whyNoProposal(game: ArcadeGame, t: T): { kind: "name" | "files" | "wrong" | "unknown"; text: string } {
+  if (!hasRomsetName(game)) return { kind: "name", text: t("arcade.reasonName") };
+  const current = game.current_core ? game.checks[game.current_core] : undefined;
+  const needs = current?.state === "needs" ? game.current_core! : CORE_IDS.find((id) => game.checks[id]?.state === "needs");
+  if (needs) {
+    const what = checkProblems(game.checks[needs]!, t).join(" · ");
+    return { kind: "files", text: needs === game.current_core ? what : `${CORE_NAMES[needs]}: ${what}` };
+  }
+  if (CORE_IDS.some((id) => game.checks[id]?.state === "wrong")) return { kind: "wrong", text: t("arcade.reasonWrong") };
+  return { kind: "unknown", text: t("arcade.reasonUnknown") };
 }
 
 /** Texto completo de un set en un núcleo (para el título de una celda o la ficha) */

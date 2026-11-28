@@ -17,14 +17,15 @@ export const systemFolderOf = (path: string): string => path.split(/[\\/]/).filt
  * Mismo criterio que `looks_like_short_name` en scraper_adb.rs. */
 export const looksLikeRomsetName = (stem: string): boolean => /^[A-Za-z0-9_]{1,20}$/.test(stem.trim());
 
-/** Juegos cuyo fichero no lleva nombre de romset (sin mirar el sistema) */
-export function notRomsetNamed<T extends { path: string }>(games: T[]): T[] {
-  return games.filter((g) => {
-    const file = g.path.split("/").pop() ?? "";
-    const dot = file.lastIndexOf(".");
-    return !looksLikeRomsetName(dot > 0 ? file.slice(0, dot) : file);
-  });
+/** ¿El fichero del juego lleva nombre de romset? Si no, ningún DAT lo encuentra («no está» en todos) */
+export function hasRomsetName(game: { path: string }): boolean {
+  const file = game.path.split("/").pop() ?? "";
+  const dot = file.lastIndexOf(".");
+  return looksLikeRomsetName(dot > 0 ? file.slice(0, dot) : file);
 }
+
+/** Juegos cuyo fichero no lleva nombre de romset (sin mirar el sistema) */
+export const notRomsetNamed = <T extends { path: string }>(games: T[]): T[] => games.filter((g) => !hasRomsetName(g));
 
 /** Juegos de un sistema arcade cuyo fichero no lleva nombre de romset: el emulador no los encuentra */
 export const withoutRomsetName = <T extends { path: string }>(games: T[], systemFolder: string): T[] =>

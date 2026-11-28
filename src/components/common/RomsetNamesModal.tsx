@@ -121,9 +121,10 @@ export function RomsetNamesModal({ open, systemPath, onClose, onDone }: RomsetNa
               <table className="w-full text-xs">
                 <thead className="text-zinc-500">
                   <tr className="border-b border-zinc-700/50">
-                    <th className="w-8" />
+                    {/* Mismo margen que el resto de la ventana (px-5): casilla y última columna */}
+                    <th className="w-12 pl-5 pr-2" />
                     <th className="text-left font-medium py-1.5">{t("romset.colNow")}</th>
-                    <th className="text-left font-medium px-2">{t("romset.colName")}</th>
+                    <th className="text-left font-medium pl-2 pr-5">{t("romset.colName")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-700/30">
@@ -132,7 +133,7 @@ export function RomsetNamesModal({ open, systemPath, onClose, onDone }: RomsetNa
                     const file = f.path.replace(/^\.\//, "");
                     return (
                       <tr key={f.path} className="hover:bg-zinc-700/20">
-                        <td className="text-center">
+                        <td className="pl-5 pr-2">
                           {applicable(f) && (
                             <input type="checkbox" checked={checked.has(f.path)} onChange={() => toggle(f.path)} className="rounded border-zinc-600 bg-zinc-700 text-indigo-600" />
                           )}
@@ -141,7 +142,7 @@ export function RomsetNamesModal({ open, systemPath, onClose, onDone }: RomsetNa
                           <p className="text-sm text-zinc-200 truncate">{f.name || file}</p>
                           <p className="text-zinc-500 truncate" title={file}>{file}</p>
                         </td>
-                        <td className="px-2 py-1.5 max-w-0 w-1/2">
+                        <td className="pl-2 pr-5 py-1.5 max-w-0 w-1/2">
                           <p className={`font-mono text-sm truncate ${f.proposed ? "text-indigo-300" : "text-zinc-500"}`}>{f.proposed ?? "—"}</p>
                           <p className={`truncate ${source.warn ? "text-amber-300" : "text-zinc-500"}`}>{source.text}</p>
                         </td>

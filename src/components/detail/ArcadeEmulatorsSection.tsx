@@ -6,7 +6,7 @@ import { applyEmulators, arcadeCheck, type ArcadeGame, type ArcadeReport } from 
 import { useAppStore } from "../../store/useAppStore";
 import { showMessage } from "../../utils/dialogs";
 import { reportWithUndo } from "../../utils/undo";
-import { CORE_NAMES, STATE_COLOR, STATE_MARK, checkProblems } from "../../utils/arcadeSets";
+import { CORE_NAMES, STATE_COLOR, STATE_MARK, checkProblems, whyNoProposal } from "../../utils/arcadeSets";
 
 /**
  * Ficha del juego (pestaña Metadatos), sistemas arcade: cómo está su set en cada núcleo con DAT,
@@ -32,6 +32,8 @@ export function ArcadeEmulatorsSection({ game, systemPath }: { game: Game; syste
   if (!report || report.cores.length === 0) return <p className="text-sm text-zinc-500">{t("arcade.metaNoDats")}</p>;
   const info: ArcadeGame | undefined = report.games[0];
   if (!info) return <p className="text-sm text-zinc-500">{t("arcade.metaNotASet")}</p>;
+  const current = info.current_core ? info.checks[info.current_core] : undefined;
+  const currentFails = !!current && current.state !== "ok" && current.state !== "not_a_game";
 
   /** Cambia el emulador del juego (null = el del sistema), en el gamelist y en memoria */
   async function setEmulator(label: string | null) {
@@ -80,6 +82,8 @@ export function ArcadeEmulatorsSection({ game, systemPath }: { game: Game; syste
         {t("arcade.metaPlaysWith", { emulator: info.current ?? "—" })}
         {info.own_emulator && <span className="text-zinc-500"> ({t("arcade.ownEmulator")})</span>}
       </p>
+      {/* No va con el suyo y ningún otro lo arregla: por qué (lo que falta ya sale arriba, en cada núcleo) */}
+      {!info.proposal && currentFails && whyNoProposal(info, t).kind !== "files" && <p className="text-xs text-amber-300">{whyNoProposal(info, t).text}</p>}
       <div className="flex flex-wrap gap-2">
         {info.proposal && (
           <button onClick={() => setEmulator(info.proposal)} disabled={saving} className="px-3 py-1.5 text-xs bg-indigo-600 text-white rounded hover:bg-indigo-500 disabled:opacity-50">
