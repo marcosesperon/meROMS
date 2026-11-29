@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "../../i18n";
 import type { TranslationKeys } from "../../i18n/en";
 import type { Game } from "../../types";
-import { applyEmulators, arcadeCheck, type ArcadeGame, type ArcadeReport } from "../../commands";
-import { useAppStore } from "../../store/useAppStore";
+import { arcadeCheck, type ArcadeGame, type ArcadeReport } from "../../commands";
 import { showMessage } from "../../utils/dialogs";
 import { reportWithUndo } from "../../utils/undo";
+import { setGameEmulator } from "../../utils/gameEmulator";
+import { OwnEmulator } from "./OwnEmulator";
 import { CORE_NAMES, STATE_COLOR, STATE_MARK, checkProblems, whyNoProposal } from "../../utils/arcadeSets";
 
 /**
@@ -29,9 +30,16 @@ export function ArcadeEmulatorsSection({ game, systemPath }: { game: Game; syste
   }, [systemPath, game.path, game.altemulator]);
 
   if (report === undefined) return <p className="text-sm text-zinc-500">…</p>;
-  if (!report || report.cores.length === 0) return <p className="text-sm text-zinc-500">{t("arcade.metaNoDats")}</p>;
+  // Sin DATs (o sin set que mirar) no se sabe qué núcleo le va, pero el emulador propio se puede quitar igual
+  const noCheck = (text: string) => (
+    <div className="space-y-2">
+      <p className="text-sm text-zinc-500">{text}</p>
+      <OwnEmulator game={game} systemPath={systemPath} />
+    </div>
+  );
+  if (!report || report.cores.length === 0) return noCheck(t("arcade.metaNoDats"));
   const info: ArcadeGame | undefined = report.games[0];
-  if (!info) return <p className="text-sm text-zinc-500">{t("arcade.metaNotASet")}</p>;
+  if (!info) return noCheck(t("arcade.metaNotASet"));
   const current = info.current_core ? info.checks[info.current_core] : undefined;
   const currentFails = !!current && current.state !== "ok" && current.state !== "not_a_game";
 
@@ -39,10 +47,7 @@ export function ArcadeEmulatorsSection({ game, systemPath }: { game: Game; syste
   async function setEmulator(label: string | null) {
     setSaving(true);
     try {
-      await applyEmulators(systemPath, [{ path: game.path, label }]);
-      const { games, selectedGame } = useAppStore.getState();
-      const patch = (g: Game) => (g.path === game.path ? { ...g, altemulator: label ?? undefined } : g);
-      useAppStore.setState({ games: games.map(patch), selectedGame: selectedGame ? patch(selectedGame) : selectedGame });
+      await setGameEmulator(systemPath, game.path, label);
       await reportWithUndo(label ? t("arcade.metaUsed", { emulator: label }) : t("arcade.metaReset"));
     } catch (e) {
       await showMessage(String(e), "error");

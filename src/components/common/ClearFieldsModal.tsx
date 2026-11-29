@@ -57,6 +57,8 @@ const FLAG_ITEMS: DataItem[] = [
   { id: "kidgame", fields: ["kidgame"], label: "form.kidgame" },
   // Partidas, última vez y tiempo jugado van juntos
   { id: "stats", fields: ["playcount", "lastplayed", "gametime"], label: "clear.stats" },
+  // El emulador elegido para el juego (`<altemulator>`): sin él vuelve a jugarse con el del sistema
+  { id: "altemulator", fields: ["altemulator"], label: "clear.emulator" },
 ];
 
 const filled = (g: Game, fields: (keyof Game)[]) => fields.some((f) => String(g[f] ?? "").trim() !== "");

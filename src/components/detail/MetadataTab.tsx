@@ -7,6 +7,7 @@ import { openExternal } from "../../utils/links";
 import { CheckIcon, CopyIcon } from "../common/Icons";
 import { isCheckedArcadeSystem } from "../../utils/arcade";
 import { ArcadeEmulatorsSection } from "./ArcadeEmulatorsSection";
+import { OwnEmulator } from "./OwnEmulator";
 
 // Fuentes de metadatos de meROMS y la ficha de cada una por su id. La gamelist solo guarda
 // un id (atributos `id` y `source` del <game>): el de ScreenScraper casi siempre.
@@ -144,10 +145,17 @@ export function MetadataTab({ game, systemPath }: { game: Game; systemPath: stri
       </Section>
 
       {/* Arcade: con qué emulador funciona el set */}
-      {isCheckedArcadeSystem(systemPath.split(/[\\/]/).filter(Boolean).pop() ?? "") && (
+      {isCheckedArcadeSystem(systemPath.split(/[\\/]/).filter(Boolean).pop() ?? "") ? (
         <Section title={t("arcade.metaTitle")}>
           <ArcadeEmulatorsSection game={game} systemPath={systemPath} />
         </Section>
+      ) : (
+        // El resto: solo si el juego tiene emulador propio, para poder quitárselo
+        game.altemulator?.trim() && (
+          <Section title={t("meta.emulator")}>
+            <OwnEmulator game={game} systemPath={systemPath} />
+          </Section>
+        )
       )}
 
       <Section title={t("meta.sources")}>

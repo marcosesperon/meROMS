@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useAppStore } from "../../store/useAppStore";
 import { useTranslation } from "../../i18n";
 import type { TranslationKeys } from "../../i18n/en";
-import { applyEmulators } from "../../commands";
+import { setGameEmulator } from "../../utils/gameEmulator";
 import { showMessage } from "../../utils/dialogs";
 import { CORE_IDS, CORE_NAMES, STATE_COLOR, STATE_MARK, checkProblems } from "../../utils/arcadeSets";
 
@@ -45,18 +45,12 @@ export function ArcadePlayWarning() {
   /** Lo deja escrito en el gamelist (con Deshacer) y juega con él */
   async function rememberAndPlay() {
     if (!proposal) return;
-    const { selectedSystem, games, selectedGame, refreshUndo } = useAppStore.getState();
+    const { selectedSystem } = useAppStore.getState();
     if (!selectedSystem) return;
     setSaving(true);
     try {
-      await applyEmulators(selectedSystem.path, [{ path: game.path, label: proposal }]);
-      // También en memoria: si no, guardar el juego en el editor lo quitaría
+      await setGameEmulator(selectedSystem.path, game.path, proposal);
       const updated = { ...game, altemulator: proposal };
-      useAppStore.setState({
-        games: games.map((g) => (g.path === game.path ? { ...g, altemulator: proposal } : g)),
-        selectedGame: selectedGame?.path === game.path ? { ...selectedGame, altemulator: proposal } : selectedGame,
-      });
-      refreshUndo();
       close();
       useAppStore.getState().playGame(updated, { skipArcadeCheck: true });
     } catch (e) {
