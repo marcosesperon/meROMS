@@ -174,10 +174,18 @@ pub fn rename_preview(
 ) -> Result<Vec<RenameEntry>, String> {
     // Todo el sistema solo con la caché del scraper (el estado, la ventana al abrirse): de lo
     // guardado si nada cambió, por opciones. Preguntar al scraper o unos juegos, siempre al momento.
+    let extra = serde_json::to_string(&options).unwrap_or_default();
+    // Unos juegos (los mostrados o los marcados) sin preguntar al scraper: de lo guardado del
+    // sistema entero, si sigue valiendo (los choques ya están mirados contra todos)
+    if let (false, Some(paths)) = (ask_scraper, game_paths.as_ref()) {
+        if let Some(all) = super::system_status::recall::<Vec<RenameEntry>>(&app, &system_path, "rename", &extra) {
+            let wanted: HashSet<&str> = paths.iter().map(String::as_str).collect();
+            return Ok(all.into_iter().filter(|e| wanted.contains(e.current_path.as_str())).collect());
+        }
+    }
     if ask_scraper || game_paths.is_some() {
         return rename_preview_now(app, system_path, options, game_paths, ask_scraper, task);
     }
-    let extra = serde_json::to_string(&options).unwrap_or_default();
     let (a, sp) = (app.clone(), system_path.clone());
     super::system_status::remember(&app, &system_path, "rename", &extra, move || rename_preview_now(a, sp, options, None, false, task))
 }

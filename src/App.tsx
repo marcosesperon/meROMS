@@ -283,8 +283,9 @@ function App() {
       console.error("Batch scrape failed:", e);
       setScrapeError(String(e));
     } finally {
-      // Reload games after scraping ends (also when stopped or cut: what was done is saved)
-      await loadGames(selectedSystem.path, { mediaChanged: true }).catch(() => {});
+      // Reload games after scraping ends (also when stopped or cut: what was done is saved).
+      // Overwritten media keep their names, so the saved status checks are dropped
+      await loadGames(selectedSystem.path, { mediaChanged: true, forgetStatus: true }).catch(() => {});
       setScrapeFinished(true);
     }
   }

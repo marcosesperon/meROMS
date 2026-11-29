@@ -124,9 +124,11 @@ interface AppState {
   provider: Provider | undefined;
   selectedGame: Game | null;
   /** mediaChanged: media files were added/moved/overwritten (scrape, swap...): the grid's card
-   *  shape is measured again instead of taken from what was saved. skipStatus: don't check the
+   *  shape is measured again instead of taken from what was saved. forgetStatus: drop every saved
+   *  status check first (Scrape All: a media file overwritten with the same name doesn't change
+   *  the folder signature); anything else is caught by the signature. skipStatus: don't check the
    *  system status now (Put it all in order reloads between steps and checks once at the end) */
-  loadGames: (systemPath: string, options?: { mediaChanged?: boolean; skipStatus?: boolean }) => Promise<void>;
+  loadGames: (systemPath: string, options?: { mediaChanged?: boolean; forgetStatus?: boolean; skipStatus?: boolean }) => Promise<void>;
   /** Background jobs still running for the selected system (card shape, statuses, new ROMs...):
    *  while > 0 a discreet "Analysing..." bar shows above the list */
   backgroundJobs: number;
@@ -514,10 +516,11 @@ export const useAppStore = create<AppState>((set, get) => ({
         .catch(() => set({ brokenMedia: new Set() }));
       // Forma de las tarjetas de la cuadrícula (puede haber cambiado tras scrapear)
       get().refreshMediaShape(systemPath, options?.mediaChanged);
-      // Estado frente a «Mi colección»: lo caro sale de la caché si nada ha cambiado; tras
-      // scrapear o cambiar medios (un fichero sobrescrito no cambia la firma) se rehace
-      // (no mientras «Ponerlo todo en orden» va recargando entre pasos: se mira al final)
-      if (!options?.skipStatus) get().checkCollectionStatus(options?.mediaChanged);
+      // Estado frente a «Mi colección»: lo caro sale de la caché si nada ha cambiado (la firma de
+      // la gamelist y las carpetas detecta lo que se mueve, añade o quita). Solo tras scrapear se
+      // olvida todo: un fichero sobrescrito con el mismo nombre no cambia la firma. No mientras
+      // «Ponerlo todo en orden» va recargando entre pasos: se mira al final
+      if (!options?.skipStatus) get().checkCollectionStatus(options?.forgetStatus);
       // RetroAchievements: lo que dejó «Comprobar logros» en este sistema (insignia y filtro)
       get().refreshRaMarks();
       // Estados de juego: después de leer la gamelist (lo marcado «completed» en ES-DE se adopta)

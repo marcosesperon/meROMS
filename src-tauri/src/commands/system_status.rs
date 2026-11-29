@@ -110,11 +110,56 @@ fn remembered_file(app: &tauri::AppHandle, system_path: &str, key: &str) -> Opti
     system_cache_dir(app, system_path).map(|d| d.join(format!("{:016x}.json", hash_of(key))))
 }
 
+/// Ajustes que solo son preferencias de pantalla o de otras herramientas: no cambian ninguna
+/// comprobación. Sin quitarlos, entrar en un sistema (se guarda `last_system`), cambiar la vista,
+/// las columnas o el orden de la cuadrícula tiraba todo lo guardado de todos los sistemas.
+const UI_SETTINGS: &[&str] = &[
+    "table_columns",
+    "last_view",
+    "grid_sort",
+    "click_action",
+    "carousel_effects",
+    "carousel_effects_slow",
+    "box_video",
+    "watch_roms",
+    "donation_prompt_at",
+    "check_updates",
+    "export_targets",
+    "compare_dest",
+    "grid_media_field",
+    "deepl_apikey",
+    "ra_user",
+    "ra_apikey",
+    "chdman_path",
+    "new_roms_rename",
+];
+/// Lo mismo dentro de cada perfil
+const UI_PROFILE_SETTINGS: &[&str] = &["last_system", "system_views", "skip_structure_prompt", "saves_dir"];
+
+/// Los ajustes que sí cambian resultados, como texto (para la huella)
+fn relevant_settings(settings: &crate::models::AppSettings) -> String {
+    let Ok(mut value) = serde_json::to_value(settings) else { return String::new() };
+    if let Some(map) = value.as_object_mut() {
+        for key in UI_SETTINGS {
+            map.remove(*key);
+        }
+        if let Some(profiles) = map.get_mut("profiles").and_then(|p| p.as_array_mut()) {
+            for profile in profiles.iter_mut().filter_map(|p| p.as_object_mut()) {
+                for key in UI_PROFILE_SETTINGS {
+                    profile.remove(*key);
+                }
+            }
+        }
+    }
+    value.to_string()
+}
+
 /// Huella de lo que no está en la carpeta del sistema pero cambia los resultados: los ajustes
-/// (regiones, rutas de medios, reglas…), la caché de CRC («Comprobar por contenido»: versiones
-/// por DAT, nombres del DAT) y la de nombres de ScreenScraper (Renombrar)
+/// (regiones, rutas de medios, reglas…; no las preferencias de pantalla), la caché de CRC
+/// («Comprobar por contenido»: versiones por DAT, nombres del DAT) y la de nombres de
+/// ScreenScraper (Renombrar)
 fn settings_hash(app: &tauri::AppHandle) -> u64 {
-    let settings = super::settings::get_settings(app.clone()).ok().and_then(|s| serde_json::to_string(&s).ok()).unwrap_or_default();
+    let settings = super::settings::get_settings(app.clone()).ok().map(|s| relevant_settings(&s)).unwrap_or_default();
     let caches = app
         .path()
         .app_data_dir()
@@ -133,23 +178,9 @@ where
     let Ok((layout, system)) = super::system_context(app, system_path) else { return compute() };
     let key = format!("{}\n{}\n{}\n{}", layout.gamelist_path(&system).to_string_lossy(), system_path, kind, extra);
     let dat = super::dat::dat_file(app, &system.name).ok();
-    let sig = signature(&layout, &system, dat.as_deref());
     let settings = settings_hash(app);
-    let valid = |r: &Remembered| r.signature == sig && r.settings == settings;
-
-    // En memoria y, si no, en disco (de otra sesión)
-    let in_memory = RESULTS.lock().ok().and_then(|m| m.as_ref().and_then(|m| m.get(&key).cloned()));
-    let saved = in_memory.or_else(|| {
-        let text = fs::read_to_string(remembered_file(app, system_path, &key)?).ok()?;
-        serde_json::from_str::<Remembered>(&text).ok()
-    });
-    if let Some(saved) = saved.filter(valid) {
-        if let Ok(value) = serde_json::from_value::<T>(saved.value.clone()) {
-            if let Ok(mut m) = RESULTS.lock() {
-                m.get_or_insert_with(HashMap::new).insert(key, saved);
-            }
-            return Ok(value);
-        }
+    if let Some(value) = saved_value(app, system_path, &key, &signature(&layout, &system, dat.as_deref()), settings) {
+        return Ok(value);
     }
 
     let result = compute()?;
@@ -169,6 +200,33 @@ where
         }
     }
     Ok(result)
+}
+
+/// Lo guardado con esta clave si sigue valiendo (misma firma y mismos ajustes): en memoria y, si
+/// no, en disco (de otra sesión)
+fn saved_value<T: serde::de::DeserializeOwned>(app: &tauri::AppHandle, system_path: &str, key: &str, sig: &Signature, settings: u64) -> Option<T> {
+    let in_memory = RESULTS.lock().ok().and_then(|m| m.as_ref().and_then(|m| m.get(key).cloned()));
+    let saved = in_memory.or_else(|| {
+        let text = fs::read_to_string(remembered_file(app, system_path, key)?).ok()?;
+        serde_json::from_str::<Remembered>(&text).ok()
+    })?;
+    if saved.signature != *sig || saved.settings != settings {
+        return None;
+    }
+    let value = serde_json::from_value::<T>(saved.value.clone()).ok()?;
+    if let Ok(mut m) = RESULTS.lock() {
+        m.get_or_insert_with(HashMap::new).insert(key.to_string(), saved);
+    }
+    Some(value)
+}
+
+/// Lo que `remember` tiene guardado de esta comprobación, si sigue valiendo, sin calcular nada
+/// si no lo hay (p. ej. Renombrar sobre unos juegos: sale de lo del sistema entero)
+pub(super) fn recall<T: serde::de::DeserializeOwned>(app: &tauri::AppHandle, system_path: &str, kind: &str, extra: &str) -> Option<T> {
+    let (layout, system) = super::system_context(app, system_path).ok()?;
+    let key = format!("{}\n{}\n{}\n{}", layout.gamelist_path(&system).to_string_lossy(), system_path, kind, extra);
+    let dat = super::dat::dat_file(app, &system.name).ok();
+    saved_value(app, system_path, &key, &signature(&layout, &system, dat.as_deref()), settings_hash(app))
 }
 
 /// Olvida todo lo guardado de un sistema («Volver a revisar», o tras scrapear: un fichero
@@ -217,4 +275,20 @@ mod tests {
         assert_ne!(second, signature(&Layout::Classic, &system, None), "a different gamelist changes it");
     }
 
+    #[test]
+    fn screen_preferences_dont_change_the_settings_fingerprint() {
+        let mut settings: crate::models::AppSettings = serde_json::from_str(r#"{"profiles":[{"id":"p","name":"P","kind":"classic","rom_root_path":"/roms"}]}"#).unwrap();
+        let before = relevant_settings(&settings);
+        // Entrar en un sistema, cambiar la vista o las columnas: lo guardado sigue valiendo
+        settings.profiles[0].last_system = Some("snes".into());
+        settings.last_view = Some("table".into());
+        settings.grid_sort = Some("recent".into());
+        assert_eq!(before, relevant_settings(&settings));
+        // Las regiones o la carpeta de apartados sí cambian resultados
+        settings.ss_regions = Some(vec!["eu".into()]);
+        assert_ne!(before, relevant_settings(&settings));
+        let regions = relevant_settings(&settings);
+        settings.profiles[0].set_aside_dir = Some("/apartados".into());
+        assert_ne!(regions, relevant_settings(&settings));
+    }
 }
