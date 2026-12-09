@@ -84,12 +84,23 @@ export function GameGrid({ games }: GameGridProps) {
   const [aw, ah] = aspectRatio.split("/").map(Number);
   const estimate = ((innerWidth - GAP_X * (columns - 1)) / columns) * (aw > 0 && ah > 0 ? ah / aw : 4 / 3) + 52;
   const [cardHeight, setCardHeight] = useState(0);
+  // Última medida y la disposición en la que se tomó (ancho, columnas, forma de la carátula)
+  const lastMeasure = useRef({ layout: "", height: 0 });
   useLayoutEffect(() => {
     // Con decimales: offsetHeight redondea y, con cientos de filas, el error se acumula.
     // Por debajo de 1 px no se toca: si dos filas midieran casi lo mismo, cambiar la medida
     // cambia qué fila se pinta primero, que vuelve a cambiar la medida… y no para nunca.
     const height = (gridRef.current?.firstElementChild as HTMLElement | null)?.getBoundingClientRect().height ?? 0;
-    if (height > 0 && Math.abs(height - cardHeight) >= 1) setCardHeight(height);
+    if (height <= 0) return;
+    // Freno: con la misma disposición la medida solo puede crecer. Si el alto iba y venía entre
+    // dos valores (en Windows, la barra de desplazamiento aparecía y desaparecía al cambiar el
+    // alto de la lista, y con ella el ancho de las tarjetas), React se quedaba en bucle y la
+    // ventana entera fallaba (error #185). Así se queda con el mayor y para
+    const layout = `${innerWidth}|${columns}|${aspectRatio}`;
+    const last = lastMeasure.current;
+    const next = last.layout === layout ? Math.max(last.height, height) : height;
+    lastMeasure.current = { layout, height: next };
+    if (Math.abs(next - cardHeight) >= 1) setCardHeight(next);
   });
   const rowCount = Math.ceil(sorted.length / columns);
   const stride = (cardHeight || estimate) + GAP_Y;
@@ -122,7 +133,9 @@ export function GameGrid({ games }: GameGridProps) {
   return (
     // Fondo con los colores del sistema (como el carrusel); fijo, las tarjetas se desplazan encima
     <div className="flex-1 flex overflow-hidden" style={{ background: systemBackdrop(selectedSystem?.name || "") }}>
-      <div ref={scrollRef} className="overflow-auto flex-1" style={{ padding: PADDING }}>
+      {/* El hueco de la barra de desplazamiento siempre reservado (Windows la pinta ocupando
+          sitio): así el ancho de las tarjetas no cambia según haya barra o no */}
+      <div ref={scrollRef} className="overflow-auto flex-1" style={{ padding: PADDING, scrollbarGutter: "stable" }}>
         {/* Un bloque con el alto de todas las filas y, dentro, las pintadas movidas con transform
             hasta su sitio. Antes eran huecos arriba y abajo que cambiaban de alto al desplazarse, y
             WebKit (macOS) a veces no redibujaba las filas nuevas hasta el siguiente scroll: se veía
