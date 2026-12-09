@@ -99,7 +99,7 @@ pub fn media_urls(r: &Value) -> Vec<(&'static str, String)> {
 }
 
 async fn apply_result(client: &Client, r: &Value, game: &Game, layout: &Layout, system: &SystemRef, settings: &AppSettings) -> Game {
-    let mut updated = apply_data(game, scraped_data(r), settings);
+    let mut updated = apply_data(system, game, scraped_data(r), settings, "arcadeitalia");
     let mut downloaded = Vec::new();
     for (kind, url) in media_urls(r) {
         downloaded.extend(fetch_media(client, &url, layout, system, settings, game, kind).await);

@@ -9,7 +9,7 @@ mod rename_rules;
 mod retroachievements;
 mod rom_hash;
 
-use commands::{backup, best_version, bios, chd, cleanup, collections, compare, dat, delete_system, import_roms, duplicates, export, export_device, game_meta, game_status, gamelist, images, media_check, media_kinds, media_reuse, migrate, move_games, new_roms, normalize, placeholders, profiles, progress, saves, search, shots, rename, repeated_entries, rules, scrape_misses, scrape_resume, scraper, scraper_launchbox, set_aside, settings, system_status, systems, transfer_profile, translate, undo};
+use commands::{backup, best_version, bios, chd, cleanup, collections, compare, dat, delete_system, import_roms, duplicates, export, export_device, game_meta, game_status, gamelist, images, media_check, media_kinds, media_reuse, migrate, move_games, new_roms, normalize, placeholders, profiles, progress, saves, search, shots, rename, repeated_entries, rules, scrape_misses, scraped_titles, scrape_resume, scraper, scraper_launchbox, set_aside, settings, system_status, systems, transfer_profile, translate, undo};
 
 /// Workers of the async runtime that runs the commands (idle ones cost almost nothing)
 const RUNTIME_WORKERS: usize = 64;
@@ -78,6 +78,7 @@ pub fn run() {
             placeholders::init(app.handle());
             game_status::init(app.handle());
             scrape_misses::init(app.handle());
+            scraped_titles::init(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -207,6 +208,8 @@ pub fn run() {
             set_aside::set_aside_games,
             set_aside::set_aside_media,
             system_status::forget_system_status,
+            system_status::save_status_snapshot,
+            system_status::load_status_snapshot,
             undo::undo_group_begin,
             undo::undo_group_end,
             export::export_gamelist,

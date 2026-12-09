@@ -8,6 +8,7 @@ export const NAME_SOURCES: { id: NameSource; label: TranslationKeys; help: Trans
   { id: "dat", label: "rename.sourceDat", help: "rename.sourceDatHelp" },
   { id: "scraper", label: "rename.sourceScraper", help: "rename.sourceScraperHelp" },
   { id: "goodtools", label: "rename.sourceGoodtools", help: "rename.sourceGoodtoolsHelp" },
+  { id: "scraper_title", label: "rename.sourceScraperTitle", help: "rename.sourceScraperTitleHelp" },
   { id: "title", label: "rename.sourceTitle", help: "rename.sourceTitleHelp" },
 ];
 
@@ -26,7 +27,7 @@ export const usableNameScrapers = (status: ScraperStatus) => NAME_SCRAPERS.filte
 
 /** Lo de serie: fuentes «oficiales» primero, reglas puestas, todas las etiquetas, ficheros y títulos */
 export const DEFAULT_RENAME_OPTIONS: RenameOptions = {
-  sources: ["dat", "scraper", "goodtools"],
+  sources: ["dat", "scraper", "goodtools", "scraper_title"],
   disabled: ["title"],
   scraper: "screenscraper",
   rules: true,
@@ -42,6 +43,12 @@ export function renameOptionsFrom(saved: Partial<RenameOptions> | undefined): Re
   const known = (list: NameSource[] | undefined) => (list ?? []).filter((s) => NAME_SOURCES.some((n) => n.id === s));
   const sources = [...new Set(known(o.sources))];
   const disabled = [...new Set(known(o.disabled))].filter((s) => !sources.includes(s));
+  // «Título del scraper» (nueva): en opciones guardadas antes de que existiera entra activa, justo
+  // delante de «Datos de la gamelist» (o al final de las activas si esa está apagada)
+  if (saved && !sources.includes("scraper_title") && !disabled.includes("scraper_title")) {
+    const at = sources.indexOf("title");
+    sources.splice(at < 0 ? sources.length : at, 0, "scraper_title");
+  }
   // Una fuente que no está en ninguna lista (versión nueva) entra apagada al final
   const missing = NAME_SOURCES.map((s) => s.id).filter((s) => !sources.includes(s) && !disabled.includes(s));
   return { ...o, sources, disabled: [...disabled, ...missing] };

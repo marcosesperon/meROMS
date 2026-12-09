@@ -292,10 +292,9 @@ async fn apply_tgdb_game(
     let game_id = jeu["id"].as_u64().unwrap_or(0);
 
     // Extract metadata
-    let name = jeu["game_title"]
-        .as_str()
-        .map(String::from)
-        .or_else(|| game.name.clone());
+    // El título del scraper (sin caer en el que ya tenía el juego: ese no se guarda como suyo)
+    let scraped_name = jeu["game_title"].as_str().map(String::from);
+    let name = scraped_name.clone().or_else(|| game.name.clone());
 
     let desc = jeu["overview"].as_str().map(String::from);
 
@@ -421,6 +420,8 @@ async fn apply_tgdb_game(
     // Clone existing game and overwrite only fields that TGDB provided
     let mut updated = game.clone();
     forget_numeric_ids(&mut updated);
+    // El título que trae se guarda siempre, aunque la regla no deje ponerlo (Renombrar lo usa)
+    crate::commands::scraped_titles::remember(&system.rom_dir, &game.path, scraped_name.as_deref(), "thegamesdb");
     policy.data("name").apply(&mut updated.name, name);
     policy.data("desc").apply(&mut updated.desc, desc);
     policy.data("genre").apply(&mut updated.genre, genre);

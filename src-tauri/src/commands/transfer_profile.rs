@@ -332,6 +332,7 @@ fn transfer(src_layout: &Layout, dst_layout: &Layout, from: &SystemRef, to: &Sys
         if mode == MigrationMode::Move {
             super::game_status::remap(&from.rom_dir, &to.rom_dir, &done);
             super::scrape_misses::remap(&from.rom_dir, &to.rom_dir, &done);
+            super::scraped_titles::remap(&from.rom_dir, &to.rom_dir, &done);
         }
     }
 

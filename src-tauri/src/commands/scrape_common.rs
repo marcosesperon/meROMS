@@ -27,9 +27,11 @@ pub struct ScrapedData {
 }
 
 /// Copia del juego con los datos encontrados, campo a campo según la regla
-pub fn apply_data(game: &Game, data: ScrapedData, settings: &AppSettings) -> Game {
+pub fn apply_data(system: &SystemRef, game: &Game, data: ScrapedData, settings: &AppSettings, source: &str) -> Game {
     let policy = settings.scrape_policy();
     let mut out = game.clone();
+    // El título que trae se guarda siempre, aunque la regla no deje ponerlo (Renombrar lo usa)
+    crate::commands::scraped_titles::remember(&system.rom_dir, &game.path, data.name.as_deref(), source);
     // Ids guardados por versiones antiguas desde TheGamesDB («1436») cuentan como vacíos
     crate::commands::scraper_tgdb::forget_numeric_ids(&mut out);
     policy.data("name").apply(&mut out.name, data.name);

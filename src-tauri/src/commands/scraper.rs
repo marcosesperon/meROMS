@@ -179,8 +179,9 @@ async fn process_scrape_response(
     let languages = settings.scrape_languages();
 
     // Extract metadata
-    let name = extract_regional(&jeu["noms"], &regions)
-        .or_else(|| existing_game.name.clone());
+    // El título del scraper (sin caer en el que ya tenía el juego: ese no se guarda como suyo)
+    let scraped_name = extract_regional(&jeu["noms"], &regions);
+    let name = scraped_name.clone().or_else(|| existing_game.name.clone());
 
     let desc = extract_localized(&jeu["synopsis"], &languages);
 
@@ -280,6 +281,8 @@ async fn process_scrape_response(
     let mut game = existing_game.clone();
     // Ids saved by older versions from TheGamesDB («1436») count as empty
     crate::commands::scraper_tgdb::forget_numeric_ids(&mut game);
+    // El título que trae se guarda siempre, aunque la regla no deje ponerlo (Renombrar lo usa)
+    crate::commands::scraped_titles::remember(&system.rom_dir, &existing_game.path, scraped_name.as_deref(), "screenscraper");
     policy.data("name").apply(&mut game.name, name);
     policy.data("desc").apply(&mut game.desc, desc);
     policy.data("genre").apply(&mut game.genre, genre);

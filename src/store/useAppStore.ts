@@ -19,7 +19,8 @@ import { getSystemView, shapeField } from "../utils/systemView";
 import { hideWhilePlaying, showAfterPlaying } from "../utils/playWindow";
 import { isCheckedArcadeSystem } from "../utils/arcade";
 import { arcadeProblem } from "../utils/arcadeSets";
-import { checkNames, statusChecks, type CollectionStatusState, type IssueKind } from "../utils/collectionStatus";
+import { checkNames, renameKeyOf, snapshotChanges, statusChecks, type CollectionStatusState, type IssueKind, type StatusSnapshot } from "../utils/collectionStatus";
+import { getVersion } from "@tauri-apps/api/app";
 
 /** Herramientas del sistema (ventanas que abre App): menú Herramientas, estado del sistema… */
 export type ToolId =
@@ -127,8 +128,10 @@ interface AppState {
    *  shape is measured again instead of taken from what was saved. forgetStatus: drop every saved
    *  status check first (Scrape All: a media file overwritten with the same name doesn't change
    *  the folder signature); anything else is caught by the signature. skipStatus: don't check the
-   *  system status now (Put it all in order reloads between steps and checks once at the end) */
-  loadGames: (systemPath: string, options?: { mediaChanged?: boolean; forgetStatus?: boolean; skipStatus?: boolean }) => Promise<void>;
+   *  system status now (Put it all in order reloads between steps and checks once at the end).
+   *  entering: the system was just opened: its saved status snapshot is shown instead of
+   *  checking again (only reloads after a change made by meROMS check) */
+  loadGames: (systemPath: string, options?: { mediaChanged?: boolean; forgetStatus?: boolean; skipStatus?: boolean; entering?: boolean }) => Promise<void>;
   /** Background jobs still running for the selected system (card shape, statuses, new ROMs...):
    *  while > 0 a discreet "Analysing..." bar shows above the list */
   backgroundJobs: number;
@@ -243,8 +246,9 @@ interface AppState {
   closeTool: () => void;
   /** Estado del sistema abierto frente a «Mi colección» (panel derecho, filtro «Con problemas de…») */
   collectionStatus: CollectionStatusState | null;
-  /** Lo vuelve a comprobar en segundo plano (force: sin caché, «Volver a revisar») */
-  checkCollectionStatus: (force?: boolean) => Promise<void>;
+  /** Lo vuelve a comprobar en segundo plano (force: sin caché, «Volver a revisar»; entering: al
+   *  entrar en el sistema, enseña la foto guardada si la hay en lugar de analizar) */
+  checkCollectionStatus: (force?: boolean, entering?: boolean) => Promise<void>;
   /** Right-hand game info panel folded away (remembered between sessions) */
   infoPanelCollapsed: boolean;
   /** Carousel with "click shows it in the panel": the panel is open (a click on the centre box
@@ -469,7 +473,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       collectionStatus: null,
       newRomsCount: 0,
     });
-    get().loadGames(system.path);
+    get().loadGames(system.path, { entering: true });
   },
 
   // Games
@@ -520,7 +524,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       // la gamelist y las carpetas detecta lo que se mueve, añade o quita). Solo tras scrapear se
       // olvida todo: un fichero sobrescrito con el mismo nombre no cambia la firma. No mientras
       // «Ponerlo todo en orden» va recargando entre pasos: se mira al final
-      if (!options?.skipStatus) get().checkCollectionStatus(options?.forgetStatus);
+      // Al entrar en el sistema vale la foto del último análisis (si la hay): no se analiza
+      if (!options?.skipStatus) get().checkCollectionStatus(options?.forgetStatus, options?.entering);
       // RetroAchievements: lo que dejó «Comprobar logros» en este sistema (insignia y filtro)
       get().refreshRaMarks();
       // Estados de juego: después de leer la gamelist (lo marcado «completed» en ES-DE se adopta)
@@ -777,17 +782,42 @@ export const useAppStore = create<AppState>((set, get) => ({
   openTool: (request) => set({ tool: typeof request === "string" ? { id: request } : request }),
   closeTool: () => set({ tool: null }),
   collectionStatus: null,
-  checkCollectionStatus: async (force) => {
+  checkCollectionStatus: async (force, entering) => {
     const system = get().selectedSystem?.path;
     if (!system) return;
     const run = ++statusRun;
+    // Lo que distingue este análisis: versión de la app y opciones de Renombrar (si cambian, la
+    // foto guardada ya no vale). Juegos y ROMs de ahora, para avisar si cambian por fuera
+    const appVersion = await getVersion().catch(() => "");
+    const renameKey = renameKeyOf(get().settings.rename_options, get().scraperStatus);
+    // (las ROMs, de la última pasada por los sistemas: tras borrar o mover se vuelven a contar)
+    const counts = () => ({ games: get().games.length, roms: get().systems.find((x) => x.path === system)?.rom_count ?? get().selectedSystem?.rom_count ?? 0 });
+    if (entering && !force) {
+      const snapshot = await commands.loadStatusSnapshot<StatusSnapshot>(system).catch(() => null);
+      if (run !== statusRun || get().selectedSystem?.path !== system) return;
+      if (snapshot && snapshot.appVersion === appVersion && snapshot.renameKey === renameKey) {
+        const now = counts();
+        set({
+          collectionStatus: {
+            system,
+            parts: snapshot.parts,
+            names: snapshot.names,
+            checking: false,
+            errors: [],
+            checkedAt: snapshot.checkedAt,
+            changed: snapshotChanges(snapshot, now.games, now.roms),
+          },
+        });
+        return;
+      }
+    }
     const previous = get().collectionStatus;
     // Lo que ya se sabía de este sistema se sigue viendo mientras se comprueba (y los números
     // se animan hasta el valor nuevo cuando llega)
     set({
       collectionStatus:
         previous?.system === system
-          ? { ...previous, checking: true, errors: [] }
+          ? { ...previous, checking: true, errors: [], changed: null }
           : { system, parts: {}, names: null, checking: true, errors: [], checkedAt: null },
     });
     const { trackBackground, settings, scraperStatus } = get();
@@ -814,7 +844,14 @@ export const useAppStore = create<AppState>((set, get) => ({
         .catch(failed("names"))
     );
     await Promise.all(jobs);
-    if (current()) set({ collectionStatus: { ...get().collectionStatus!, checking: false, checkedAt: Date.now() } });
+    if (!current()) return;
+    const done = { ...get().collectionStatus!, checking: false, checkedAt: Date.now() };
+    set({ collectionStatus: done });
+    // Sin errores, se guarda la foto: la próxima vez que se entre en el sistema sale tal cual
+    if (done.errors.length === 0) {
+      const snapshot: StatusSnapshot = { appVersion, renameKey, parts: done.parts, names: done.names, checkedAt: done.checkedAt, ...counts() };
+      commands.saveStatusSnapshot(system, snapshot).catch((e) => console.error("Status snapshot not saved:", e));
+    }
   },
   infoPanelCollapsed: readFlag(INFO_PANEL_KEY),
   carouselPanelOpen: false,

@@ -358,7 +358,7 @@ export interface CollectionRules {
 }
 
 /** Fuentes del nombre de fichero en Renombrar (en cadena: gana la primera que da nombre) */
-export type NameSource = "dat" | "scraper" | "goodtools" | "title";
+export type NameSource = "dat" | "scraper" | "goodtools" | "scraper_title" | "title";
 
 /** Qué tipos de etiqueta se quedan en el nombre de fichero */
 export interface TagKeep {

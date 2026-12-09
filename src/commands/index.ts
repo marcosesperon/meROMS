@@ -706,6 +706,16 @@ export async function forgetSystemStatus(systemPath: string): Promise<void> {
   return invoke("forget_system_status", { systemPath });
 }
 
+/** Guarda la foto del último estado del sistema (se enseña al volver a entrar, sin analizar) */
+export async function saveStatusSnapshot(systemPath: string, snapshot: unknown): Promise<void> {
+  return invoke("save_status_snapshot", { systemPath, snapshot });
+}
+
+/** La foto guardada del estado del sistema (null si no hay) */
+export async function loadStatusSnapshot<T>(systemPath: string): Promise<T | null> {
+  return invoke("load_status_snapshot", { systemPath });
+}
+
 /** Copia de la gamelist con etiqueta (p. ej. «order», antes de Ponerlo todo en orden) */
 export async function backupLabeled(systemPath: string, label: string): Promise<void> {
   return invoke("backup_labeled", { systemPath, label });

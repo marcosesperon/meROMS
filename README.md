@@ -44,6 +44,7 @@ Italian and German.
 - **Media**: damaged files and placeholders, leftovers (and the ones that can be **reused** for
   the game they belong to), covers and screenshots saved the wrong way round, old-named files.
 - **Rename**: file name from a chain of sources (DAT, ScreenScraper, GoodTools > No-Intro, the
+  title the scraper brought last time, even if the scrape policy kept it out of the gamelist, the
   gamelist's title and region), cleanup rules, which tags stay; the title follows. Media,
   gamelist, collections and `.m3u` playlists follow along, and it can be undone. In arcade
   systems only titles change: emulators find each game by its romset file name (`sfa.zip`), and

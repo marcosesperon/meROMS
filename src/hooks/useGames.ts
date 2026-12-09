@@ -9,7 +9,8 @@ export function useGames() {
 
   useEffect(() => {
     if (selectedSystem) {
-      useAppStore.getState().loadGames(selectedSystem.path);
+      // Acaba de abrirse el sistema: el estado sale de la foto guardada, sin analizar
+      useAppStore.getState().loadGames(selectedSystem.path, { entering: true });
     }
   }, [selectedSystem?.path]);
 

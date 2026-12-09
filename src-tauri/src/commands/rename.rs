@@ -67,6 +67,10 @@ pub enum NameSource {
     /// «Gamelist data»: the gamelist title plus its region and languages as No-Intro tags
     /// (`Super Mario World (USA) (En)`); keeps the id "title" so saved options stay valid
     Title,
+    /// «Scraper title»: the title the scraper brought last time it found the game (kept even
+    /// when the scrape policy didn't write it, `scraped_titles.rs`), plus region and languages
+    /// like «Gamelist data»; games never scraped give nothing and the next source decides
+    ScraperTitle,
 }
 
 /// Todo lo que se elige en la pantalla de Renombrar para proponer el nombre de fichero y el título
@@ -233,6 +237,14 @@ fn rename_preview_now(
         (true, other) => return Err(format!("Unknown scraper for file names: {}", other.unwrap_or("none"))),
     };
 
+    // «Título del scraper»: lo que guardó el último scrapeo de cada juego (no se pregunta nada)
+    let scraper_titles = if uses(NameSource::ScraperTitle) {
+        let paths: Vec<String> = chosen.iter().map(|g| g.path.clone()).collect();
+        crate::commands::scraped_titles::titles_of(&system.rom_dir, &paths)
+    } else {
+        HashMap::new()
+    };
+
     let mut entries: Vec<RenameEntry> = Vec::with_capacity(chosen.len());
     for (i, game) in chosen.iter().enumerate() {
         // Tras parar al scraper, lo que queda es local y rápido: se termina la lista
@@ -245,6 +257,7 @@ fn rename_preview_now(
         let found = Found {
             dat: dat_names.get(&rom_of(game)).map(String::as_str).filter(usable),
             scraper: scraped.names.get(&game.path).map(String::as_str).filter(usable),
+            scraper_title: scraper_titles.get(&game.path).map(String::as_str).filter(usable),
         };
         let mut entry = propose(game, &options, &rules, &found);
         if keep_files {
@@ -284,6 +297,8 @@ fn lock_file(entry: &mut RenameEntry) {
 struct Found<'a> {
     dat: Option<&'a str>,
     scraper: Option<&'a str>,
+    /// Título del juego según el scraper (no un nombre de fichero: lleva región e idiomas aparte)
+    scraper_title: Option<&'a str>,
 }
 
 /// El nombre de la primera fuente que lo da (y cuál fue), o el actual con "current"
@@ -296,10 +311,9 @@ fn winning_name(game: &crate::models::Game, current: &str, sources: &[NameSource
             NameSource::Goodtools => Some(crate::rename_rules::goodtools::to_no_intro(current)).filter(|n| n != current),
             // «Datos de la gamelist»: título + región + idiomas (y, si la gamelist no los tiene, las
             // etiquetas del fichero actual)
-            NameSource::Title => game
-                .name
-                .as_deref()
-                .map(|t| name_parts::with_current_tags(&name_parts::gamelist_name(t, game.region.as_deref(), game.lang.as_deref()), current)),
+            NameSource::Title => game.name.as_deref().map(|t| titled_name(t, game, current)),
+            // Igual, con el título que trajo el scraper en lugar del de la gamelist
+            NameSource::ScraperTitle => found.scraper_title.map(|t| titled_name(t, game, current)),
         };
         if let Some(name) = name.filter(|n| !n.trim().is_empty()) {
             let id = match source {
@@ -307,11 +321,18 @@ fn winning_name(game: &crate::models::Game, current: &str, sources: &[NameSource
                 NameSource::Scraper => "scraper",
                 NameSource::Goodtools => "goodtools",
                 NameSource::Title => "title",
+                NameSource::ScraperTitle => "scraper_title",
             };
             return (name, id);
         }
     }
     (current.to_string(), "current")
+}
+
+/// Un título con la región y los idiomas del juego como etiquetas No-Intro (y, si la gamelist no
+/// los tiene, las etiquetas del fichero actual)
+fn titled_name(title: &str, game: &crate::models::Game, current: &str) -> String {
+    name_parts::with_current_tags(&name_parts::gamelist_name(title, game.region.as_deref(), game.lang.as_deref()), current)
 }
 
 /// Nombre propuesto: el de la fuente ganadora, con las reglas sobre el nombre y solo las
@@ -744,6 +765,7 @@ pub(super) fn update_references(layout: &Layout, system: &SystemRef, renamed: &[
     super::game_status::remap(&system.rom_dir, &system.rom_dir, renamed);
     // Y la marca de «no encontrado por el scraper», igual
     super::scrape_misses::remap(&system.rom_dir, &system.rom_dir, renamed);
+    super::scraped_titles::remap(&system.rom_dir, &system.rom_dir, renamed);
 
     // Collections: entries are written exactly as collection_entry() builds them
     let collection_renames: HashMap<String, String> = renamed
@@ -793,6 +815,7 @@ pub(super) fn remove_references(layout: &Layout, system: &SystemRef, removed: &[
     }
     super::game_status::forget(&system.rom_dir, removed);
     super::scrape_misses::forget(&system.rom_dir, removed);
+    super::scraped_titles::forget(&system.rom_dir, removed);
 
     let entries: std::collections::HashSet<String> = removed.iter().map(|p| layout.collection_entry(system, p)).collect();
     if let Ok(files) = fs::read_dir(layout.collections_dir(system)) {
@@ -1027,7 +1050,13 @@ mod tests {
 
     #[test]
     fn sources_are_read_with_the_names_the_ui_sends() {
-        for (text, source) in [("title", NameSource::Title), ("dat", NameSource::Dat), ("goodtools", NameSource::Goodtools), ("scraper", NameSource::Scraper)] {
+        for (text, source) in [
+            ("title", NameSource::Title),
+            ("dat", NameSource::Dat),
+            ("goodtools", NameSource::Goodtools),
+            ("scraper", NameSource::Scraper),
+            ("scraper_title", NameSource::ScraperTitle),
+        ] {
             assert_eq!(serde_json::from_str::<NameSource>(&format!("\"{}\"", text)).unwrap(), source);
         }
         let opts: RenameOptions = serde_json::from_str(r#"{"sources":["dat","scraper"],"scraper":"screenscraper","rules":true,"keep":{"dump":false}}"#).unwrap();
@@ -1036,15 +1065,30 @@ mod tests {
     }
 
     #[test]
+    fn the_scraper_title_replaces_a_title_taken_from_the_file_name() {
+        // Al añadir la ROM el título salió del fichero; el scraper lo encontró pero, con «solo si
+        // está vacío», no lo puso. Su título guardado manda sobre el de la gamelist
+        let game = Game { path: "./mario mal.sfc".into(), name: Some("mario mal".into()), region: Some("us".into()), ..Default::default() };
+        let chain = options(&[NameSource::ScraperTitle, NameSource::Title], false);
+        let found = Found { scraper_title: Some("Super Mario World"), ..Default::default() };
+        let e = propose_with(&game, &chain, &found);
+        assert_eq!((e.proposed_name.as_str(), e.source.as_str()), ("Super Mario World (USA)", "scraper_title"));
+        assert_eq!(e.proposed_title.as_deref(), Some("Super Mario World"));
+        // Nunca scrapeado: decide la fuente siguiente
+        let e = propose_with(&game, &chain, &Found::default());
+        assert_eq!(e.source, "title");
+    }
+
+    #[test]
     fn the_first_source_with_a_name_wins_and_the_extension_stays() {
         // ScreenScraper conoce «Super Mario World (USA).sfc» (el de dentro del zip): llega sin
         // extensión y el fichero sigue siendo .zip
         let game = Game { path: "./mario mal.zip".into(), name: Some("Super Mario World".into()), ..Default::default() };
         let chain = options(&[NameSource::Dat, NameSource::Scraper, NameSource::Title], false);
-        let e = propose_with(&game, &chain, &Found { dat: None, scraper: Some("Super Mario World (USA)") });
+        let e = propose_with(&game, &chain, &Found { dat: None, scraper: Some("Super Mario World (USA)"), ..Default::default() });
         assert_eq!((e.proposed_name.as_str(), e.source.as_str()), ("Super Mario World (USA)", "scraper"));
         assert!(e.can_rename);
-        let e = propose_with(&game, &chain, &Found { dat: Some("Super Mario World (Europe)"), scraper: Some("Super Mario World (USA)") });
+        let e = propose_with(&game, &chain, &Found { dat: Some("Super Mario World (Europe)"), scraper: Some("Super Mario World (USA)"), ..Default::default() });
         assert_eq!((e.proposed_name.as_str(), e.source.as_str()), ("Super Mario World (Europe)", "dat"));
         // Ni DAT ni scraper: el título
         let e = propose_with(&game, &chain, &Found::default());

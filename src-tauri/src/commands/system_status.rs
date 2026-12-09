@@ -157,13 +157,20 @@ fn relevant_settings(settings: &crate::models::AppSettings) -> String {
 /// Huella de lo que no está en la carpeta del sistema pero cambia los resultados: los ajustes
 /// (regiones, rutas de medios, reglas…; no las preferencias de pantalla), la caché de CRC
 /// («Comprobar por contenido»: versiones por DAT, nombres del DAT) y la de nombres de
-/// ScreenScraper (Renombrar)
+/// ScreenScraper y los títulos guardados del scraper (Renombrar)
 fn settings_hash(app: &tauri::AppHandle) -> u64 {
     let settings = super::settings::get_settings(app.clone()).ok().map(|s| relevant_settings(&s)).unwrap_or_default();
     let caches = app
         .path()
         .app_data_dir()
-        .map(|d| format!("{}|{}", modified_secs(&d.join("crc_cache.json")), modified_secs(&d.join("ss_rom_names.json"))))
+        .map(|d| {
+            format!(
+                "{}|{}|{}",
+                modified_secs(&d.join("crc_cache.json")),
+                modified_secs(&d.join("ss_rom_names.json")),
+                modified_secs(&d.join(super::scraped_titles::FILE_NAME))
+            )
+        })
         .unwrap_or_default();
     hash_of(&format!("{}\n{}", settings, caches))
 }
@@ -241,6 +248,35 @@ fn forget(app: &tauri::AppHandle, system_path: &str) {
     if let Some(dir) = system_cache_dir(app, system_path) {
         let _ = fs::remove_dir_all(dir);
     }
+}
+
+/// Fichero con la «foto» del estado de un sistema, tal como lo enseña la pantalla
+fn snapshot_file(app: &tauri::AppHandle, system_path: &str) -> Option<std::path::PathBuf> {
+    system_cache_dir(app, system_path).map(|d| d.join("snapshot.json"))
+}
+
+/// Guarda la foto del último estado del sistema (resultados, fecha, cuántos juegos y ROMs había).
+/// Al volver a entrar en el sistema se enseña tal cual, sin analizar nada. El contenido lo decide
+/// el frontend; aquí solo se guarda. Va en la carpeta de la caché del sistema, así que «Volver a
+/// revisar», Scrape All o borrar el sistema se la llevan por delante con el resto.
+#[tauri::command(async)]
+pub fn save_status_snapshot(app: tauri::AppHandle, system_path: String, snapshot: serde_json::Value) -> Result<(), String> {
+    let file = snapshot_file(&app, &system_path).ok_or("no app data dir")?;
+    if let Some(dir) = file.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    // Primero a un temporal y luego se cambia por el bueno: nunca queda una foto a medias
+    let tmp = file.with_extension("json.tmp");
+    fs::write(&tmp, serde_json::to_vec(&snapshot).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, &file).map_err(|e| e.to_string())
+}
+
+/// La foto guardada del estado del sistema, si la hay (y se puede leer)
+#[tauri::command(async)]
+pub fn load_status_snapshot(app: tauri::AppHandle, system_path: String) -> Option<serde_json::Value> {
+    let file = snapshot_file(&app, &system_path)?;
+    let bytes = fs::read(file).ok()?;
+    serde_json::from_slice(&bytes).ok()
 }
 
 /// «Volver a revisar» (o tras scrapear): olvida lo guardado del sistema; lo siguiente que se

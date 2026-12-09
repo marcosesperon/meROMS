@@ -255,6 +255,28 @@ export function CollectionStatus() {
         )}
       </div>
 
+      {/* Sale de la foto guardada y desde entonces cambió el número de juegos o de ROMs (algo se
+          tocó por fuera): se avisa y se ofrece analizar, sin hacerlo solo */}
+      {status?.changed && !checking && (
+        <div className="px-4 py-2.5 border-b border-zinc-800 bg-amber-500/10 flex items-center justify-between gap-3">
+          <p className="text-xs text-amber-300">
+            {t("colstatus.changed", {
+              what: [
+                status.changed.games[0] !== status.changed.games[1] &&
+                  t("colstatus.changedGames", { from: status.changed.games[0], to: status.changed.games[1] }),
+                status.changed.roms[0] !== status.changed.roms[1] &&
+                  t("colstatus.changedRoms", { from: status.changed.roms[0], to: status.changed.roms[1] }),
+              ]
+                .filter(Boolean)
+                .join(", "),
+            })}
+          </p>
+          <button onClick={() => check()} className="shrink-0 px-2.5 py-1 text-xs bg-amber-600 text-white rounded hover:bg-amber-500">
+            {t("colstatus.analyze")}
+          </button>
+        </div>
+      )}
+
       {/* El cuerpo solo si tiene algo: líneas (también las que solo informan) o avisos */}
       {hasBody && (
         <div className="px-4 py-3 space-y-3">

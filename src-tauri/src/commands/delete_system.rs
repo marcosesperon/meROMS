@@ -309,6 +309,7 @@ fn forget_external(app: &tauri::AppHandle, layout: &Layout, system: &SystemRef, 
     let paths: Vec<String> = games.iter().map(|g| g.path.clone()).collect();
     super::game_status::forget(&system.rom_dir, &paths);
     super::scrape_misses::forget(&system.rom_dir, &paths);
+    super::scraped_titles::forget(&system.rom_dir, &paths);
     let system_path = system.rom_dir.to_string_lossy().to_string();
     let _ = super::dat::clear_system_dat(app.clone(), system_path.clone());
     super::retroachievements::forget_system(app, &system_path);

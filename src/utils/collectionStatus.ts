@@ -113,6 +113,35 @@ export interface CollectionStatusState {
   errors: string[];
   /** Cuándo terminó la última comprobación (ms) */
   checkedAt: number | null;
+  /** Sale de la foto guardada y, desde entonces, cambió el número de juegos o de ROMs: [antes, ahora] */
+  changed?: { games: [number, number]; roms: [number, number] } | null;
+}
+
+/**
+ * «Foto» del estado de un sistema, guardada en disco al terminar cada análisis sin errores. Al
+ * volver a entrar en el sistema (también otro día) se enseña tal cual, sin analizar. Solo vale
+ * con la misma versión de la app y las mismas opciones de Renombrar con que se hizo; los
+ * números de juegos y ROMs sirven para avisar de que algo cambió por fuera.
+ */
+export interface StatusSnapshot {
+  appVersion: string;
+  renameKey: string;
+  parts: StatusParts;
+  names: NamesStatus | null;
+  checkedAt: number;
+  games: number;
+  roms: number;
+}
+
+/** Lo que distingue unas opciones de Renombrar de otras (los «fuera de formato» dependen de ellas) */
+export function renameKeyOf(renameOptions: unknown, scraper: unknown): string {
+  return JSON.stringify([renameOptions ?? null, scraper ?? null]);
+}
+
+/** Juegos y ROMs de ahora frente a los de la foto; null si coinciden */
+export function snapshotChanges(snapshot: StatusSnapshot, games: number, roms: number): CollectionStatusState["changed"] {
+  if (snapshot.games === games && snapshot.roms === roms) return null;
+  return { games: [snapshot.games, games], roms: [snapshot.roms, roms] };
 }
 
 /** Cuenta ficheros y juegos distintos */

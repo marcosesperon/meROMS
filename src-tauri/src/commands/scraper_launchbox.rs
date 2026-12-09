@@ -718,7 +718,7 @@ async fn apply_lb_game(client: &Client, lb: &LbGame, game: &Game, layout: &Layou
         rating: lb.rating.map(|r| format!("{:.2}", (r / 5.0).clamp(0.0, 1.0))),
         releasedate: lb.date.as_deref().and_then(es_date),
     };
-    let mut updated = apply_data(game, data, settings);
+    let mut updated = apply_data(system, game, data, settings, "launchbox");
     let regions = settings.scrape_regions();
     let mut downloaded = Vec::new();
     for media_type in ["box-2D", "box-3D", "ss", "sstitle", "wheel", "marquee", "fanart"] {
