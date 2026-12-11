@@ -190,6 +190,8 @@ pub fn rom_extensions_map() -> HashMap<&'static str, Vec<&'static str>> {
     m.insert("wonderswancolor", vec![".7z", ".pc2", ".ws", ".wsc", ".zip"]);
     m.insert("x1", vec![".2d", ".2hd", ".7z", ".88d", ".cmd", ".d88", ".dup", ".dx1", ".hdm", ".tap", ".tfd", ".xdf", ".zip"]);
     m.insert("x68000", vec![".2hd", ".7z", ".88d", ".cmd", ".d88", ".dim", ".dup", ".hdf", ".hdm", ".img", ".m3u", ".xdf", ".zip"]);
+    m.insert("xbox", vec![".iso", ".xbe", ".xiso"]);
+    m.insert("xbox360", vec![".iso", ".xex", ".zar"]);
     m.insert("zmachine", vec![".dat", ".z1", ".z2", ".z3", ".z4", ".z5", ".z6", ".z7", ".z8", ".zblorb", ".zlb"]);
     m.insert("zx81", vec![".7z", ".p", ".tzx", ".zip"]);
     m.insert("zxspectrum", vec![".7z", ".dsk", ".gz", ".img", ".mgt", ".rzx", ".scl", ".sh", ".sna", ".szx", ".tap", ".trd", ".tzx", ".udi", ".z80", ".zip"]);
@@ -373,6 +375,8 @@ pub fn system_full_name(folder_name: &str) -> Option<&'static str> {
         "wonderswancolor" => Some("Bandai WonderSwan Color"),
         "x1" => Some("Sharp X1"),
         "x68000" => Some("Sharp X68000"),
+        "xbox" => Some("Microsoft Xbox"),
+        "xbox360" => Some("Microsoft Xbox 360"),
         "zmachine" => Some("Infocom Z-machine"),
         "zx81" => Some("Sinclair ZX81"),
         "zxspectrum" => Some("Sinclair ZX Spectrum"),
@@ -551,6 +555,8 @@ pub fn scraping_platform(folder_name: &str) -> Option<&'static str> {
         "wonderswancolor" => Some("wonderswancolor"),
         "x1" => Some("x1"),
         "x68000" => Some("x68000"),
+        "xbox" => Some("xbox"),
+        "xbox360" => Some("xbox360"),
         "zmachine" => Some("zmachine"),
         "zx81" => Some("zx81"),
         "zxspectrum" => Some("zxspectrum"),
@@ -660,6 +666,8 @@ fn platform_to_screenscraper_id(platform: &str) -> Option<u32> {
         "wonderswancolor" => Some(46),
         "x1" => Some(220),
         "x68000" => Some(79),
+        "xbox" => Some(32),
+        "xbox360" => Some(33),
         "zx81" => Some(77),
         "zxspectrum" => Some(76),
         _ => None,

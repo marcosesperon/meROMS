@@ -148,6 +148,8 @@ pub fn lb_platform(folder_name: &str) -> Option<&'static str> {
         "wonderswancolor" => "WonderSwan Color",
         "x1" => "Sharp X1",
         "x68000" => "Sharp X68000",
+        "xbox" => "Microsoft Xbox",
+        "xbox360" => "Microsoft Xbox 360",
         "zx81" => "Sinclair ZX-81",
         "zxspectrum" => "Sinclair ZX Spectrum",
         _ => return None,

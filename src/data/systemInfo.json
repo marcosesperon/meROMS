@@ -4417,6 +4417,140 @@
       "de": "Ein japanischer High-End-Computer mit Hardware nah an Arcade-Platinen, berühmt für seine fast perfekten Umsetzungen."
     }
   },
+  "xbox": {
+    "manufacturer": "Microsoft",
+    "year": 2001,
+    "type": "console",
+    "generation": 6,
+    "gradient": [
+      "#111111",
+      "#3f7d16"
+    ],
+    "cpu": {
+      "es": "Intel Pentium III (personalizado) a 733 MHz",
+      "en": "Custom Intel Pentium III at 733 MHz",
+      "fr": "Intel Pentium III (personnalisé) à 733 MHz",
+      "pt": "Intel Pentium III (personalizado) a 733 MHz",
+      "it": "Intel Pentium III (personalizzato) a 733 MHz",
+      "de": "Angepasster Intel Pentium III mit 733 MHz"
+    },
+    "memory": "64 MB DDR SDRAM",
+    "resolution": {
+      "es": "Hasta 1920×1080 (habitual 640×480)",
+      "en": "Up to 1920×1080 (typically 640×480)",
+      "fr": "Jusqu'à 1920×1080 (en général 640×480)",
+      "pt": "Até 1920×1080 (habitualmente 640×480)",
+      "it": "Fino a 1920×1080 (di solito 640×480)",
+      "de": "Bis 1920×1080 (meist 640×480)"
+    },
+    "colors": {
+      "es": "16,8 millones (32 bits)",
+      "en": "16.8 million (32 bits)",
+      "fr": "16,8 millions (32 bits)",
+      "pt": "16,8 milhões (32 bits)",
+      "it": "16,8 milioni (32 bit)",
+      "de": "16,8 Millionen (32 Bit)"
+    },
+    "sound": {
+      "es": "NVIDIA MCPX: 256 voces, 64 en 3D",
+      "en": "NVIDIA MCPX: 256 voices, 64 in 3D",
+      "fr": "NVIDIA MCPX : 256 voix, dont 64 en 3D",
+      "pt": "NVIDIA MCPX: 256 vozes, 64 em 3D",
+      "it": "NVIDIA MCPX: 256 voci, 64 in 3D",
+      "de": "NVIDIA MCPX: 256 Stimmen, 64 davon in 3D"
+    },
+    "media": {
+      "es": "DVD-ROM + disco duro de 8 GB",
+      "en": "DVD-ROM + 8 GB hard drive",
+      "fr": "DVD-ROM + disque dur de 8 Go",
+      "pt": "DVD-ROM + disco rígido de 8 GB",
+      "it": "DVD-ROM + disco rigido da 8 GB",
+      "de": "DVD-ROM + 8-GB-Festplatte"
+    },
+    "unitsSold": {
+      "es": "~24 millones",
+      "en": "~24 million",
+      "fr": "~24 millions",
+      "pt": "~24 milhões",
+      "it": "~24 milioni",
+      "de": "~24 Millionen"
+    },
+    "description": {
+      "es": "La primera consola de Microsoft, con un PC por dentro: disco duro y red de serie. Con ella llegaron Halo y Xbox Live.",
+      "en": "Microsoft's first console, a PC at heart: hard drive and network port built in. It brought Halo and Xbox Live.",
+      "fr": "La première console de Microsoft, un PC dans l'âme : disque dur et port réseau de série. Elle a apporté Halo et Xbox Live.",
+      "pt": "A primeira consola da Microsoft, um PC por dentro: disco rígido e rede de série. Com ela chegaram Halo e Xbox Live.",
+      "it": "La prima console di Microsoft, un PC nel cuore: disco rigido e porta di rete di serie. Con lei arrivarono Halo e Xbox Live.",
+      "de": "Microsofts erste Konsole, im Kern ein PC: Festplatte und Netzwerkanschluss serienmäßig. Mit ihr kamen Halo und Xbox Live."
+    }
+  },
+  "xbox360": {
+    "manufacturer": "Microsoft",
+    "year": 2005,
+    "type": "console",
+    "generation": 7,
+    "gradient": [
+      "#3f6212",
+      "#6b7280"
+    ],
+    "cpu": {
+      "es": "IBM Xenon (3 núcleos PowerPC) a 3,2 GHz",
+      "en": "IBM Xenon (3 PowerPC cores) at 3.2 GHz",
+      "fr": "IBM Xenon (3 cœurs PowerPC) à 3,2 GHz",
+      "pt": "IBM Xenon (3 núcleos PowerPC) a 3,2 GHz",
+      "it": "IBM Xenon (3 core PowerPC) a 3,2 GHz",
+      "de": "IBM Xenon (3 PowerPC-Kerne) mit 3,2 GHz"
+    },
+    "memory": "512 MB GDDR3 + 10 MB eDRAM",
+    "resolution": {
+      "es": "Hasta 1920×1080 (habitual 1280×720)",
+      "en": "Up to 1920×1080 (typically 1280×720)",
+      "fr": "Jusqu'à 1920×1080 (en général 1280×720)",
+      "pt": "Até 1920×1080 (habitualmente 1280×720)",
+      "it": "Fino a 1920×1080 (di solito 1280×720)",
+      "de": "Bis 1920×1080 (meist 1280×720)"
+    },
+    "colors": {
+      "es": "16,8 millones (32 bits)",
+      "en": "16.8 million (32 bits)",
+      "fr": "16,8 millions (32 bits)",
+      "pt": "16,8 milhões (32 bits)",
+      "it": "16,8 milioni (32 bit)",
+      "de": "16,8 Millionen (32 Bit)"
+    },
+    "sound": {
+      "es": "Por software (XMA): más de 256 canales",
+      "en": "Software (XMA): over 256 channels",
+      "fr": "Logiciel (XMA) : plus de 256 canaux",
+      "pt": "Por software (XMA): mais de 256 canais",
+      "it": "Via software (XMA): oltre 256 canali",
+      "de": "Software (XMA): über 256 Kanäle"
+    },
+    "media": {
+      "es": "DVD-ROM + disco duro (según modelo)",
+      "en": "DVD-ROM + hard drive (depending on model)",
+      "fr": "DVD-ROM + disque dur (selon le modèle)",
+      "pt": "DVD-ROM + disco rígido (conforme o modelo)",
+      "it": "DVD-ROM + disco rigido (secondo il modello)",
+      "de": "DVD-ROM + Festplatte (je nach Modell)"
+    },
+    "unitsSold": {
+      "es": "~84 millones",
+      "en": "~84 million",
+      "fr": "~84 millions",
+      "pt": "~84 milhões",
+      "it": "~84 milioni",
+      "de": "~84 Millionen"
+    },
+    "description": {
+      "es": "La consola que llevó la alta definición y el juego en línea al salón: Xbox Live, los logros y, más tarde, Kinect.",
+      "en": "The console that brought high definition and online play to the living room: Xbox Live, achievements and, later, Kinect.",
+      "fr": "La console qui a fait entrer la haute définition et le jeu en ligne dans le salon : Xbox Live, les succès et, plus tard, Kinect.",
+      "pt": "A consola que levou a alta definição e o jogo online para a sala: Xbox Live, as conquistas e, mais tarde, o Kinect.",
+      "it": "La console che ha portato l'alta definizione e il gioco online in salotto: Xbox Live, gli obiettivi e, più tardi, Kinect.",
+      "de": "Die Konsole, die HD und Online-Spielen ins Wohnzimmer brachte: Xbox Live, Erfolge und später Kinect."
+    }
+  },
   "zmachine": {
     "manufacturer": "Infocom",
     "year": 1979,

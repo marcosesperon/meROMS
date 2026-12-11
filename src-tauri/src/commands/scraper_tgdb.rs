@@ -96,6 +96,8 @@ pub fn tgdb_platform_id(folder_name: &str) -> Option<u32> {
         "wonderswancolor" => Some(4926),
         "x1" => Some(4977),
         "x68000" => Some(4931),
+        "xbox" => Some(14),
+        "xbox360" => Some(15),
         "zx81" => Some(5010),
         "zxspectrum" => Some(4913),
         "ngage" => Some(4938),
