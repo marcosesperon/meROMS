@@ -70,6 +70,9 @@ pub struct AppSettings {
     // Watch the ROM folders for new and missing ROMs (None = yes)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub watch_roms: Option<bool>,
+    // Rewrite the system's metadata.pegasus.txt (Pegasus Frontend) after every gamelist save (None = no)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pegasus_auto: Option<bool>,
     // Donation prompt: unix seconds of the first launch, then of the last time it was shown
     #[serde(default)]
     pub donation_prompt_at: Option<i64>,

@@ -126,7 +126,10 @@ fn write_gamelist_file(
     fs::rename(&tmp_path, &gamelist_path).map_err(|e| {
         let _ = fs::remove_file(&tmp_path);
         format!("Failed to write gamelist.xml: {}", e)
-    })
+    })?;
+    // Ajuste «Mantener también el fichero de Pegasus»: se regenera con la gamelist recién escrita
+    super::pegasus::write_after_save(layout, system, &to_write);
+    Ok(())
 }
 
 #[tauri::command(async)]

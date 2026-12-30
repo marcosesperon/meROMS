@@ -41,6 +41,7 @@ export type ToolId =
   | "collections"
   | "backups"
   | "export"
+  | "pegasus"
   | "exportDevice"
   | "compare"
   | "import"

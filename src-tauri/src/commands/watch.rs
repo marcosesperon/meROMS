@@ -146,6 +146,7 @@ fn system_of(root: &Path, path: &Path, skipped_dirs: &HashSet<String>) -> Option
     let lower = file.to_lowercase();
     let not_rom = lower.starts_with('.')
         || lower == "gamelist.xml"
+        || lower == "metadata.pegasus.txt"
         || lower.ends_with(".tmp")
         || lower.contains(".meroms-tmp")
         || (lower.starts_with("custom-") && lower.ends_with(".cfg"));

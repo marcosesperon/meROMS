@@ -107,6 +107,8 @@ Italian and German.
 - **Move** games to another system or subfolder, take a whole system to another profile,
   **import** ROMs, **delete** a system, compare with another folder, **export to a device**
   (SD card, USB) and bring the play stats back.
+- **Export to Pegasus**: a `metadata.pegasus.txt` next to each system's ROMs for Pegasus Frontend,
+  by hand or kept up to date on every save; what you added yourself (launch command...) is kept.
 - **Migrate** a library, or some systems, from classic EmulationStation to ES-DE or back.
 - Automatic **backup** of every gamelist before saving, and **Undo** for renames, moves, media
   changes and set-aside games. Removed files go to the **trash** unless you choose otherwise.

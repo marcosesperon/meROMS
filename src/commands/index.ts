@@ -319,6 +319,19 @@ export async function scanGameMedia(
   return invoke("scan_game_media", { systemPath, gamePath });
 }
 
+/** «Exportar a Pegasus»: lo que ha pasado al escribir el metadata.pegasus.txt de cada sistema */
+export interface PegasusExport {
+  systems: number;
+  changed: number;
+  games: number;
+  errors: string[];
+  stopped: boolean;
+}
+
+export async function exportPegasus(systemPaths: string[], task?: string): Promise<PegasusExport> {
+  return invoke("export_pegasus", { systemPaths, task });
+}
+
 export async function exportGamelist(
   systemPath: string,
   format: string,

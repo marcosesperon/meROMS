@@ -122,6 +122,7 @@ const UI_SETTINGS: &[&str] = &[
     "carousel_effects_slow",
     "box_video",
     "watch_roms",
+    "pegasus_auto",
     "donation_prompt_at",
     "check_updates",
     "export_targets",

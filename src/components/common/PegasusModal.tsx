@@ -1,0 +1,104 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "../../i18n";
+import { useAppStore } from "../../store/useAppStore";
+import { exportPegasus } from "../../commands";
+import type { SystemInfo } from "../../types";
+import { useTask } from "../../hooks/useTask";
+import { TaskProgress } from "./TaskProgress";
+import { useBlockClose } from "../../hooks/useBlockClose";
+import { CloseButton } from "./CloseButton";
+import { ProcessingLabel } from "./ProcessingLabel";
+
+interface PegasusModalProps {
+  open: boolean;
+  system: SystemInfo | null;
+  onClose: () => void;
+}
+
+/**
+ * «Exportar a Pegasus…»: escribe el metadata.pegasus.txt (Pegasus Frontend) junto a las ROMs del
+ * sistema abierto o de todos los del perfil. El trabajo lo hace `export_pegasus` en Rust.
+ */
+export function PegasusModal({ open, system, onClose }: PegasusModalProps) {
+  const { t } = useTranslation();
+  const systems = useAppStore((s) => s.systems);
+  const [scope, setScope] = useState<"system" | "all">("system");
+  const [result, setResult] = useState<{ text: string; errors: string[] } | null>(null);
+  const task = useTask();
+  // Escribiendo: no se puede cerrar (Cancelar sigue en la barra)
+  useBlockClose(task.running);
+
+  useEffect(() => {
+    if (open) {
+      setScope("system");
+      setResult(null);
+    }
+  }, [open]);
+
+  if (!open || !system) return null;
+  // Solo los sistemas con gamelist: sin ella no hay nada que exportar
+  const withGamelist = systems.filter((s) => s.has_gamelist);
+
+  async function start() {
+    if (!system) return;
+    const paths = scope === "system" ? [system.path] : withGamelist.map((s) => s.path);
+    try {
+      const r = await task.run((id) => exportPegasus(paths, id));
+      if (!r) return;
+      const text = t("pegasus.done", { systems: r.systems, games: r.games, changed: r.changed });
+      setResult({ text: r.stopped ? `${t("pegasus.stopped")} ${text}` : text, errors: r.errors });
+    } catch (e) {
+      setResult({ text: "", errors: [String(e)] });
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+      <div className="bg-zinc-800 border border-zinc-600 rounded-lg w-[520px] max-w-[calc(100vw-2rem)] flex flex-col mx-4">
+        <div className="px-5 py-4 border-b border-zinc-700">
+          <h3 className="text-base font-semibold text-zinc-100">{t("pegasus.title")}</h3>
+          <p className="text-xs text-zinc-500 mt-1">{t("pegasus.intro")}</p>
+        </div>
+
+        {task.running ? (
+          <TaskProgress progress={task.progress} onCancel={task.cancel} cancelling={task.cancelling} />
+        ) : (
+          <div className="px-5 py-4 space-y-4">
+            <div className="space-y-2 text-sm text-zinc-300">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" checked={scope === "system"} onChange={() => setScope("system")} className="text-indigo-600" />
+                {t("pegasus.scopeSystem", { system: system.full_name })}
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" checked={scope === "all"} onChange={() => setScope("all")} className="text-indigo-600" />
+                {t("pegasus.scopeAll", { n: withGamelist.length })}
+              </label>
+            </div>
+            <p className="text-xs text-zinc-500">{t("pegasus.keep")}</p>
+            {result?.text && (
+              <div className="p-3 bg-emerald-900/30 border border-emerald-700 rounded text-emerald-300 text-sm">{result.text}</div>
+            )}
+            {result && result.errors.length > 0 && (
+              <div className="p-3 bg-red-900/30 border border-red-700 rounded text-red-300 text-xs space-y-1 max-h-40 overflow-y-auto">
+                {result.errors.map((e) => (
+                  <div key={e} className="break-all">{e}</div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="border-t border-zinc-700 px-5 py-3 flex justify-end gap-3">
+          <CloseButton onClick={onClose} />
+          <button
+            onClick={start}
+            disabled={task.running}
+            className="px-4 py-2 text-sm bg-indigo-600 text-white rounded hover:bg-indigo-500 disabled:opacity-50"
+          >
+            {task.running ? <ProcessingLabel /> : t("pegasus.export")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

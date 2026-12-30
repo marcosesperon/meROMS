@@ -13,6 +13,7 @@ import { GameContextMenu } from "./components/games/GameContextMenu";
 import { GameToolsHost } from "./components/games/GameToolsHost";
 import { BackupsModal } from "./components/common/BackupsModal";
 import { ExportModal } from "./components/common/ExportModal";
+import { PegasusModal } from "./components/common/PegasusModal";
 import { runUndo } from "./utils/undo";
 import { ExportDeviceModal } from "./components/common/ExportDeviceModal";
 import { CompareModal } from "./components/common/CompareModal";
@@ -465,6 +466,7 @@ function App() {
                   ...(selectedSystem && isArcadeSystem(selectedSystem.name) ? [{ label: t("romset.button"), onClick: () => openTool("romsets") }] : []),
                   { label: t("ra.toolsButton"), onClick: () => openTool("ra") },
                   { label: t("export.button"), onClick: () => openTool("export"), groupLabel: t("toolbar.groupMove") },
+                  { label: t("pegasus.button"), onClick: () => openTool("pegasus") },
                   { label: t("exportDevice.button"), onClick: () => openTool("exportDevice") },
                   { label: t("compare.button"), onClick: () => openTool("compare") },
                   { label: t("import.button"), onClick: () => openTool("import") },
@@ -634,6 +636,7 @@ function App() {
         onClose={closeTool}
       />
 
+      <PegasusModal open={isTool("pegasus")} system={selectedSystem} onClose={closeTool} />
       <ExportDeviceModal open={isTool("exportDevice")} onClose={closeTool} />
       <CompareModal open={isTool("compare")} onClose={closeTool} />
 

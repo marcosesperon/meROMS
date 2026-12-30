@@ -314,6 +314,22 @@ export function SettingsView({ open, onClose }: SettingsViewProps) {
                 </label>
               </section>
 
+              {/* Pegasus Frontend: regenerar su metadata.pegasus.txt al guardar cada gamelist (apagado si no está) */}
+              <section>
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.pegasus_auto === true}
+                    onChange={(e) => setForm({ ...form, pegasus_auto: e.target.checked ? true : undefined })}
+                    className="mt-0.5 rounded border-zinc-600 bg-zinc-700 text-indigo-600"
+                  />
+                  <span>
+                    <span className="block text-sm text-zinc-300">{t("settings.pegasusAuto")}</span>
+                    <span className="block text-xs text-zinc-500 mt-0.5">{t("settings.pegasusAutoHelp")}</span>
+                  </span>
+                </label>
+              </section>
+
               {/* Efectos del carrusel: en «Automático» la app los apaga sola si el equipo va lento */}
               <section>
                 <h3 className="text-sm font-medium text-zinc-300 mb-3">{t("settings.carouselEffects")}</h3>

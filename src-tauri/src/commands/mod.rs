@@ -27,6 +27,7 @@ pub mod migrate;
 pub mod move_games;
 pub mod new_roms;
 pub mod normalize;
+pub mod pegasus;
 pub mod game_meta;
 pub mod game_status;
 pub mod placeholders;

@@ -175,6 +175,8 @@ export interface AppSettings {
   box_video?: boolean;
   /** Watch the ROM folders for new and missing ROMs (missing = yes) */
   watch_roms?: boolean;
+  /** Rewrite the system's metadata.pegasus.txt after every gamelist save (missing = no) */
+  pegasus_auto?: boolean;
   /** Donation prompt: unix seconds of the first launch, then of the last time it was shown */
   donation_prompt_at?: number;
   /** Look for a new version at start and once a day (missing = yes) */

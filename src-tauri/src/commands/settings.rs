@@ -37,6 +37,14 @@ fn settings_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(dir.join("settings.json"))
 }
 
+/// Ajuste «Mantener también el fichero de Pegasus»: la carpeta de ROMs del perfil activo si está encendido
+fn pegasus_root(settings: &AppSettings) -> Option<std::path::PathBuf> {
+    if settings.pegasus_auto != Some(true) {
+        return None;
+    }
+    settings.active_profile().map(|p| std::path::PathBuf::from(&p.rom_root_path))
+}
+
 #[tauri::command(async)]
 pub fn get_settings(app: tauri::AppHandle) -> Result<AppSettings, String> {
     let path = settings_path(&app)?;
@@ -51,6 +59,7 @@ pub fn get_settings(app: tauri::AppHandle) -> Result<AppSettings, String> {
     }
     // Las escrituras de gamelist no reciben los ajustes: el orden se les deja a mano
     super::gamelist::set_sort(settings.gamelist_sort.as_deref());
+    super::pegasus::set_auto(pegasus_root(&settings));
     Ok(settings)
 }
 
@@ -62,6 +71,7 @@ pub fn save_settings(app: tauri::AppHandle, settings: AppSettings) -> Result<(),
         write_file(&path, &settings)?;
     }
     super::gamelist::set_sort(settings.gamelist_sort.as_deref());
+    super::pegasus::set_auto(pegasus_root(&settings));
     Ok(())
 }
 
