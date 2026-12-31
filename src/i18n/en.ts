@@ -902,6 +902,8 @@ const en = {
   "pegasus.export": "Export",
   "pegasus.done": "{systems} systems, {games} games. Files changed: {changed}.",
   "pegasus.stopped": "Stopped: the systems done so far are written.",
+  "pegasus.assets": "Media in the file",
+  "pegasus.assetLogo": "Logo",
   "export.format": "Format",
   "export.outputDir": "Output Directory",
   "export.selectDir": "Select...",

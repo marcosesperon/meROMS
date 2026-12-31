@@ -24,6 +24,7 @@ import { MigrationModal } from "../common/MigrationModal";
 import type { AppSettings, Profile } from "../../types";
 import { resetCarouselPerf } from "../../hooks/useCarouselPerf";
 import { RetroAchievementsSettings } from "./RetroAchievementsSettings";
+import { PegasusAssets } from "../common/PegasusAssets";
 
 type AppSettingsSort = AppSettings["gamelist_sort"];
 
@@ -328,6 +329,13 @@ export function SettingsView({ open, onClose }: SettingsViewProps) {
                     <span className="block text-xs text-zinc-500 mt-0.5">{t("settings.pegasusAutoHelp")}</span>
                   </span>
                 </label>
+                {/* Qué medios lleva el fichero (también en la ventana «Exportar a Pegasus…») */}
+                <div className="mt-3">
+                  <PegasusAssets
+                    skip={form.pegasus_skip_assets}
+                    onChange={(skip) => setForm({ ...form, pegasus_skip_assets: skip })}
+                  />
+                </div>
               </section>
 
               {/* Efectos del carrusel: en «Automático» la app los apaga sola si el equipo va lento */}

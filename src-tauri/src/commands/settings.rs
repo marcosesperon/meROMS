@@ -60,6 +60,7 @@ pub fn get_settings(app: tauri::AppHandle) -> Result<AppSettings, String> {
     // Las escrituras de gamelist no reciben los ajustes: el orden se les deja a mano
     super::gamelist::set_sort(settings.gamelist_sort.as_deref());
     super::pegasus::set_auto(pegasus_root(&settings));
+    super::pegasus::set_skip_assets(settings.pegasus_skip_assets.clone().unwrap_or_default());
     Ok(settings)
 }
 
@@ -72,6 +73,7 @@ pub fn save_settings(app: tauri::AppHandle, settings: AppSettings) -> Result<(),
     }
     super::gamelist::set_sort(settings.gamelist_sort.as_deref());
     super::pegasus::set_auto(pegasus_root(&settings));
+    super::pegasus::set_skip_assets(settings.pegasus_skip_assets.clone().unwrap_or_default());
     Ok(())
 }
 

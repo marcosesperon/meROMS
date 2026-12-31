@@ -8,6 +8,7 @@ import { TaskProgress } from "./TaskProgress";
 import { useBlockClose } from "../../hooks/useBlockClose";
 import { CloseButton } from "./CloseButton";
 import { ProcessingLabel } from "./ProcessingLabel";
+import { PegasusAssets } from "./PegasusAssets";
 
 interface PegasusModalProps {
   open: boolean;
@@ -22,6 +23,9 @@ interface PegasusModalProps {
 export function PegasusModal({ open, system, onClose }: PegasusModalProps) {
   const { t } = useTranslation();
   const systems = useAppStore((s) => s.systems);
+  // Los medios que se exportan son un ajuste: cambiarlos aquí también lo guarda
+  const skipAssets = useAppStore((s) => s.settings.pegasus_skip_assets);
+  const patchSettings = useAppStore((s) => s.patchSettings);
   const [scope, setScope] = useState<"system" | "all">("system");
   const [result, setResult] = useState<{ text: string; errors: string[] } | null>(null);
   const task = useTask();
@@ -43,7 +47,7 @@ export function PegasusModal({ open, system, onClose }: PegasusModalProps) {
     if (!system) return;
     const paths = scope === "system" ? [system.path] : withGamelist.map((s) => s.path);
     try {
-      const r = await task.run((id) => exportPegasus(paths, id));
+      const r = await task.run((id) => exportPegasus(paths, skipAssets ?? [], id));
       if (!r) return;
       const text = t("pegasus.done", { systems: r.systems, games: r.games, changed: r.changed });
       setResult({ text: r.stopped ? `${t("pegasus.stopped")} ${text}` : text, errors: r.errors });
@@ -74,6 +78,7 @@ export function PegasusModal({ open, system, onClose }: PegasusModalProps) {
                 {t("pegasus.scopeAll", { n: withGamelist.length })}
               </label>
             </div>
+            <PegasusAssets skip={skipAssets} onChange={(skip) => patchSettings({ pegasus_skip_assets: skip })} />
             <p className="text-xs text-zinc-500">{t("pegasus.keep")}</p>
             {result?.text && (
               <div className="p-3 bg-emerald-900/30 border border-emerald-700 rounded text-emerald-300 text-sm">{result.text}</div>

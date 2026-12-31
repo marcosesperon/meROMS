@@ -177,6 +177,8 @@ export interface AppSettings {
   watch_roms?: boolean;
   /** Rewrite the system's metadata.pegasus.txt after every gamelist save (missing = no) */
   pegasus_auto?: boolean;
+  /** Pegasus asset keys left out of metadata.pegasus.txt (missing = all exported) */
+  pegasus_skip_assets?: string[];
   /** Donation prompt: unix seconds of the first launch, then of the last time it was shown */
   donation_prompt_at?: number;
   /** Look for a new version at start and once a day (missing = yes) */

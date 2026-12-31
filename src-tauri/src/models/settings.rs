@@ -73,6 +73,9 @@ pub struct AppSettings {
     // Rewrite the system's metadata.pegasus.txt (Pegasus Frontend) after every gamelist save (None = no)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pegasus_auto: Option<bool>,
+    // Pegasus media types left out of metadata.pegasus.txt, by asset key (None/empty = all exported)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pegasus_skip_assets: Option<Vec<String>>,
     // Donation prompt: unix seconds of the first launch, then of the last time it was shown
     #[serde(default)]
     pub donation_prompt_at: Option<i64>,

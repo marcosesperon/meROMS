@@ -328,8 +328,8 @@ export interface PegasusExport {
   stopped: boolean;
 }
 
-export async function exportPegasus(systemPaths: string[], task?: string): Promise<PegasusExport> {
-  return invoke("export_pegasus", { systemPaths, task });
+export async function exportPegasus(systemPaths: string[], skipAssets: string[], task?: string): Promise<PegasusExport> {
+  return invoke("export_pegasus", { systemPaths, skipAssets, task });
 }
 
 export async function exportGamelist(

@@ -904,6 +904,8 @@ const fr: Record<TranslationKeys, string> = {
   "pegasus.export": "Exporter",
   "pegasus.done": "{systems} systèmes, {games} jeux. Fichiers modifiés : {changed}.",
   "pegasus.stopped": "Arrêté : les systèmes déjà traités sont écrits.",
+  "pegasus.assets": "Médias inclus dans le fichier",
+  "pegasus.assetLogo": "Logo",
   "export.format": "Format",
   "export.outputDir": "Dossier de sortie",
   "export.selectDir": "Choisir...",

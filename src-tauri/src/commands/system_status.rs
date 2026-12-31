@@ -123,6 +123,7 @@ const UI_SETTINGS: &[&str] = &[
     "box_video",
     "watch_roms",
     "pegasus_auto",
+    "pegasus_skip_assets",
     "donation_prompt_at",
     "check_updates",
     "export_targets",

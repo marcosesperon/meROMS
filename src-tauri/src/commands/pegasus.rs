@@ -67,6 +67,16 @@ fn auto_for(system: &SystemRef) -> bool {
     AUTO_ROOT.lock().ok().and_then(|r| r.clone()).is_some_and(|root| system.rom_dir.starts_with(root))
 }
 
+/// Ajuste «Medios que se exportan»: las claves de `ASSETS` desmarcadas (vacío = todas). Se fija
+/// igual que el anterior; la escritura automática lo lee de aquí y la ventana lo pasa al comando.
+static SKIP_ASSETS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+pub fn set_skip_assets(skip: Vec<String>) {
+    if let Ok(mut current) = SKIP_ASSETS.lock() {
+        *current = skip;
+    }
+}
+
 // ── El formato ───────────────────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, PartialEq)]
@@ -276,7 +286,7 @@ fn asset_value(system: &SystemRef, file: &Path) -> String {
 }
 
 /// Las claves de un juego que genera meROMS, en el orden en que se escriben
-fn game_items(layout: &Layout, system: &SystemRef, index: &MediaIndex, game: &Game) -> Block {
+fn game_items(layout: &Layout, system: &SystemRef, index: &MediaIndex, game: &Game, skip: &[String]) -> Block {
     let mut items = Vec::new();
     let file = file_value(&game.path);
     let title = filled(&game.name).map(one_line).unwrap_or_else(|| {
@@ -305,6 +315,11 @@ fn game_items(layout: &Layout, system: &SystemRef, index: &MediaIndex, game: &Ga
         }
     }
     for (fields, key, _) in ASSETS {
+        // Un tipo desmarcado no se escribe; sus claves siguen siendo nuestras, así que si el
+        // fichero ya las tenía desaparecen (`is_managed_game_key` no mira lo desmarcado)
+        if skip.iter().any(|s| s == key) {
+            continue;
+        }
         let found = fields.iter().find_map(|field| {
             let kind = media::kind_for_field(field)?;
             super::media_kinds::current_file(layout, system, index, game, kind)
@@ -362,7 +377,7 @@ fn merged_list(system: &SystemRef, ours: Vec<String>, before: Vec<String>, gamel
 }
 
 /// Construye el fichero entero a partir de la gamelist y de lo que ya había (`existing`)
-fn build(layout: &Layout, system: &SystemRef, gamelist: &GameList, existing: &str) -> (Vec<Block>, usize) {
+fn build(layout: &Layout, system: &SystemRef, gamelist: &GameList, existing: &str, skip: &[String]) -> (Vec<Block>, usize) {
     let index = MediaIndex::build(layout, system);
     let mut blocks = parse(existing);
     let gamelist_files: HashSet<String> = gamelist.games.iter().map(|g| file_key(&g.path)).collect();
@@ -426,7 +441,7 @@ fn build(layout: &Layout, system: &SystemRef, gamelist: &GameList, existing: &st
         if !done.insert(file_key(&game.path)) {
             continue;
         }
-        let mut block = game_items(layout, system, &index, game);
+        let mut block = game_items(layout, system, &index, game, skip);
         if let Some(&i) = old_games.get(&file_key(&game.path)) {
             block.extend(blocks[i].iter().filter(|item| !item.key().is_some_and(|k| is_managed_game_key(&k))).cloned());
         }
@@ -456,8 +471,8 @@ pub struct Written {
     pub changed: bool,
 }
 
-/// Escribe (o actualiza) el `metadata.pegasus.txt` de un sistema
-pub fn write_metadata(layout: &Layout, system: &SystemRef, gamelist: &GameList) -> Result<Written, String> {
+/// Escribe (o actualiza) el `metadata.pegasus.txt` de un sistema; `skip` = medios desmarcados
+pub fn write_metadata(layout: &Layout, system: &SystemRef, gamelist: &GameList, skip: &[String]) -> Result<Written, String> {
     let path = system.rom_dir.join(FILE_NAME);
     let bytes = match fs::read(&path) {
         Ok(b) => b,
@@ -471,7 +486,7 @@ pub fn write_metadata(layout: &Layout, system: &SystemRef, gamelist: &GameList) 
     // Se respetan los finales de línea que ya tuviera (nuevo: \n)
     let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
 
-    let (blocks, games) = build(layout, system, gamelist, text);
+    let (blocks, games) = build(layout, system, gamelist, text, skip);
     let mut content = String::new();
     if bom {
         content.push('\u{feff}');
@@ -494,7 +509,8 @@ pub fn write_metadata(layout: &Layout, system: &SystemRef, gamelist: &GameList) 
 /// La escritura automática (tras guardar una gamelist): un fallo no estropea el guardado
 pub fn write_after_save(layout: &Layout, system: &SystemRef, gamelist: &GameList) {
     if auto_for(system) {
-        if let Err(e) = write_metadata(layout, system, gamelist) {
+        let skip = SKIP_ASSETS.lock().map(|s| s.clone()).unwrap_or_default();
+        if let Err(e) = write_metadata(layout, system, gamelist, &skip) {
             eprintln!("Pegasus metadata for {}: {}", system.name, e);
         }
     }
@@ -514,7 +530,12 @@ pub struct PegasusExport {
 }
 
 #[tauri::command(async)]
-pub fn export_pegasus(app: tauri::AppHandle, system_paths: Vec<String>, task: Option<String>) -> Result<PegasusExport, String> {
+pub fn export_pegasus(
+    app: tauri::AppHandle,
+    system_paths: Vec<String>,
+    skip_assets: Vec<String>,
+    task: Option<String>,
+) -> Result<PegasusExport, String> {
     let layout = super::active_layout(&app)?;
     let progress = Progress::new(&app, task);
     let mut result = PegasusExport::default();
@@ -526,7 +547,7 @@ pub fn export_pegasus(app: tauri::AppHandle, system_paths: Vec<String>, task: Op
         }
         let system = SystemRef::from_rom_dir(system_path);
         progress.step("writing", i + 1, total, &system.name);
-        let written = super::gamelist::read_gamelist(&layout, &system).and_then(|gl| write_metadata(&layout, &system, &gl));
+        let written = super::gamelist::read_gamelist(&layout, &system).and_then(|gl| write_metadata(&layout, &system, &gl, &skip_assets));
         match written {
             Ok(w) => {
                 result.systems += 1;
@@ -593,7 +614,7 @@ mod tests {
         secret.hidden = Some("true".into());
         let gl = GameList { games: vec![contra, secret], ..Default::default() };
 
-        let w = write_metadata(&Layout::Classic, &system, &gl).unwrap();
+        let w = write_metadata(&Layout::Classic, &system, &gl, &[]).unwrap();
         assert_eq!(w, Written { games: 1, changed: true });
         let text = read(&system);
         assert!(text.starts_with("collection: Nintendo Entertainment System\nfiles:\n  Contra.zip\nignore-files:\n  Secret.zip\n"));
@@ -606,7 +627,7 @@ mod tests {
         assert!(!text.contains("game: Secret"));
 
         // Sin cambios, no se reescribe
-        let again = write_metadata(&Layout::Classic, &system, &gl).unwrap();
+        let again = write_metadata(&Layout::Classic, &system, &gl, &[]).unwrap();
         assert!(!again.changed);
     }
 
@@ -618,7 +639,7 @@ mod tests {
         touch(&system.rom_dir.join("Mario.sfc"));
         touch(&tmp.path().join("ES-DE/downloaded_media/snes/screenshots/Mario.png"));
         let gl = GameList { games: vec![game("./Mario.sfc", "Mario")], ..Default::default() };
-        write_metadata(&layout, &system, &gl).unwrap();
+        write_metadata(&layout, &system, &gl, &[]).unwrap();
         assert!(read(&system).contains("assets.screenshot: ../../ES-DE/downloaded_media/snes/screenshots/Mario.png\n"));
     }
 
@@ -650,7 +671,7 @@ mod tests {
         let mut contra = game("./Contra.zip", "Contra");
         contra.developer = Some("Konami".into());
         let gl = GameList { games: vec![contra], ..Default::default() };
-        write_metadata(&Layout::Classic, &system, &gl).unwrap();
+        write_metadata(&Layout::Classic, &system, &gl, &[]).unwrap();
 
         let text = read(&system);
         // Finales de línea y comentario respetados; colección con su nombre, shortname y launch
@@ -662,6 +683,32 @@ mod tests {
         assert!(text.contains("game: Extra\r\nfile: Extra.zip\r\n"));
         // Uno cuyo fichero ya no existe, fuera
         assert!(!text.contains("Ya no existe"));
+    }
+
+    #[test]
+    fn unchecked_media_is_not_written_and_is_removed_from_the_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let system = SystemRef::from_rom_dir(tmp.path().join("nes"));
+        touch(&system.rom_dir.join("Contra.zip"));
+        touch(&system.rom_dir.join("covers/Contra.png"));
+        touch(&system.rom_dir.join("videos/Contra.mp4"));
+        let before = "game: Contra\nfile: Contra.zip\nassets.video: viejo.mp4\nx-notes: mío\n";
+        fs::write(system.rom_dir.join(FILE_NAME), before).unwrap();
+        let mut contra = game("./Contra.zip", "Contra");
+        contra.image = Some("./covers/Contra.png".into());
+        contra.video = Some("./videos/Contra.mp4".into());
+        let gl = GameList { games: vec![contra], ..Default::default() };
+
+        write_metadata(&Layout::Classic, &system, &gl, &["video".to_string()]).unwrap();
+        let text = read(&system);
+        // El vídeo desmarcado ni se escribe ni se queda el que había; lo demás, igual
+        assert!(!text.contains("assets.video"));
+        assert!(text.contains("assets.boxFront: covers/Contra.png\n"));
+        assert!(text.contains("x-notes: mío\n"));
+
+        // Marcado otra vez, vuelve
+        write_metadata(&Layout::Classic, &system, &gl, &[]).unwrap();
+        assert!(read(&system).contains("assets.video: videos/Contra.mp4\n"));
     }
 
     #[test]
@@ -691,7 +738,7 @@ mod tests {
         fs::create_dir_all(&system.rom_dir).unwrap();
         fs::write(system.rom_dir.join(FILE_NAME), b"collection: Espa\xf1a\n").unwrap();
         let gl = GameList { games: vec![game("./a.zip", "A")], ..Default::default() };
-        assert!(write_metadata(&Layout::Classic, &system, &gl).is_err());
+        assert!(write_metadata(&Layout::Classic, &system, &gl, &[]).is_err());
         assert_eq!(fs::read(system.rom_dir.join(FILE_NAME)).unwrap(), b"collection: Espa\xf1a\n");
     }
 }
