@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { MediaProfile, AppSettings, BackupEntry, EsdeDetectedPaths, Folder, MigrationMode, MigrationReport, NewRom, NewRomEntry, DetectResult, TrashResult, ScrapePolicy, RepeatedMedia, BrokenMediaRef, SwapResult, NormalizeItem, NormalizeResult, ReusableMedia, PendingStructure, Profile, RenameResult, RenameRule, NameSource, NameScraper, TagKeep, RuleTestResult, Game, GameList, RenameEntry, RenameRequest, ScrapeResult, ScrapeResumeInfo, ScrapeRunResult, ScrapeSearch, SystemInfo, UnusedMediaFile , ArticleMode } from "../types";
+import type { MediaProfile, AppSettings, BackupEntry, EsdeDetectedPaths, Folder, MigrationMode, MigrationReport, NewRom, NewRomEntry, DetectResult, TrashResult, ScrapePolicy, RepeatedMedia, BrokenMediaRef, SwapResult, NormalizeItem, NormalizeResult, ReusableMedia, PendingStructure, Profile, RenameResult, RenameRule, NameSource, NameScraper, TagKeep, RuleTestResult, Game, GameList, RenameEntry, RenameRequest, ScrapeResult, ScrapeResumeInfo, ScrapeRunResult, ScrapeSearch, SystemInfo, UnusedMediaFile , ArticleMode, PegasusTarget } from "../types";
 
 export async function getSettings(): Promise<AppSettings> {
   return invoke("get_settings");
@@ -324,8 +324,26 @@ export interface PegasusExport {
   systems: number;
   changed: number;
   games: number;
+  /** Media left out: outside the ROM folder's parent, the path wouldn't exist on the Pegasus device */
+  skipped_media: number;
   errors: string[];
   stopped: boolean;
+}
+
+/** A RetroArch core ES-DE uses for a system (the first one is the suggested one) */
+export interface PegasusCore {
+  label: string;
+  core: string;
+}
+
+/** RetroArch cores of each system, by folder name */
+export async function pegasusCores(systemNames: string[]): Promise<Record<string, PegasusCore[]>> {
+  return invoke("pegasus_cores", { systemNames });
+}
+
+/** Pegasus device worked out from the launch commands already in the files (null = none there) */
+export async function pegasusProposal(systemPaths: string[]): Promise<PegasusTarget | null> {
+  return invoke("pegasus_proposal", { systemPaths });
 }
 
 export async function exportPegasus(systemPaths: string[], skipAssets: string[], task?: string): Promise<PegasusExport> {

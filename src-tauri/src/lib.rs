@@ -214,6 +214,8 @@ pub fn run() {
             undo::undo_group_end,
             export::export_gamelist,
             pegasus::export_pegasus,
+            pegasus::pegasus_cores,
+            pegasus::pegasus_proposal,
             images::switch_image_type,
             normalize::plan_media_normalization,
             normalize::apply_media_normalization,

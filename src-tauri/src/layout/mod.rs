@@ -211,6 +211,7 @@ mod tests {
             saves_dir: None,
             set_aside_dir: None,
             system_views: None,
+            pegasus_target: None,
         }
     }
 

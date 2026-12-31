@@ -136,7 +136,7 @@ const UI_SETTINGS: &[&str] = &[
     "new_roms_rename",
 ];
 /// Lo mismo dentro de cada perfil
-const UI_PROFILE_SETTINGS: &[&str] = &["last_system", "system_views", "skip_structure_prompt", "saves_dir"];
+const UI_PROFILE_SETTINGS: &[&str] = &["last_system", "system_views", "skip_structure_prompt", "saves_dir", "pegasus_target"];
 
 /// Los ajustes que sí cambian resultados, como texto (para la huella)
 fn relevant_settings(settings: &crate::models::AppSettings) -> String {

@@ -48,6 +48,33 @@ pub struct Profile {
     /// símbolos, `system_key`). Lo que falta es «automático».
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system_views: Option<std::collections::HashMap<String, SystemView>>,
+    /// «Destino de Pegasus»: el equipo donde corre Pegasus Frontend, para escribir el `launch:`
+    /// de cada sistema en metadata.pegasus.txt; None = no se escriben comandos
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pegasus_target: Option<PegasusTarget>,
+}
+
+/// El equipo donde corre Pegasus y cómo se lanza allí cada sistema
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct PegasusTarget {
+    /// `android` / `windows` / `linux` / `macos`
+    pub platform: String,
+    /// Cómo se llama a RetroArch allí: Android = nombre de la app (`com.retroarch`); Windows y
+    /// macOS = ruta del ejecutable; Linux = `retroarch`, `flatpak` o una ruta
+    pub retroarch: String,
+    /// Por sistema (`system_key`); lo que falta = el núcleo propuesto
+    #[serde(default)]
+    pub systems: std::collections::HashMap<String, PegasusLaunch>,
+}
+
+/// Cómo se lanza un sistema en Pegasus
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct PegasusLaunch {
+    /// `core` (núcleo de RetroArch) / `custom` (comando propio) / `none` (no se escribe)
+    pub kind: String,
+    /// El núcleo (`genesis_plus_gx`) o el comando propio
+    #[serde(default)]
+    pub value: String,
 }
 
 /// Vista de un sistema en un perfil: lo que se elige en su ventanita de ajustes. Cada campo
@@ -100,6 +127,7 @@ impl Profile {
             saves_dir: None,
             set_aside_dir: None,
             system_views: None,
+            pegasus_target: None,
         }
     }
 }

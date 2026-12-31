@@ -122,6 +122,23 @@ export interface Profile {
   set_aside_dir?: string;
   /** How each system looks in this profile (key: `systemKey(name)`); missing = automatic */
   system_views?: Record<string, SystemView>;
+  /** "Pegasus device": where Pegasus Frontend runs, to write each system's launch command; missing = none */
+  pegasus_target?: PegasusTarget;
+}
+
+/** Device Pegasus runs on and how each system is launched there (Rust `PegasusTarget`) */
+export interface PegasusTarget {
+  platform: "android" | "windows" | "linux" | "macos" | "";
+  /** Android: app name; Windows/macOS: executable path; Linux: "retroarch", "flatpak" or a path */
+  retroarch: string;
+  /** By `systemKey(name)`; missing = the suggested core */
+  systems: Record<string, PegasusLaunch>;
+}
+
+export interface PegasusLaunch {
+  kind: "core" | "custom" | "none";
+  /** The core (genesis_plus_gx) or the own command */
+  value: string;
 }
 
 /** Systems of the active profile that are in the other structure, and where to migrate them from */

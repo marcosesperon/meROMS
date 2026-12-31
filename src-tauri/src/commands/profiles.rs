@@ -120,6 +120,7 @@ fn detected_profile(active: &Profile, kind: StructureKind, esde_home: Option<&Pa
         saves_dir: None,
         set_aside_dir: None,
         system_views: None,
+        pegasus_target: None,
     }
 }
 
@@ -171,6 +172,7 @@ mod tests {
             saves_dir: None,
             set_aside_dir: None,
             system_views: None,
+            pegasus_target: None,
         }
     }
 
